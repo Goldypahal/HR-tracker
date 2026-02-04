@@ -1,8 +1,7 @@
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
-import { useMapState } from '../../context/MapStateContext';
+import { useMapState, type BusData } from '../../context/MapStateContext';
 import { ArrowLeft, Navigation } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import BusMarker from '../../components/BusMarker';
 import { useEffect } from 'react';
@@ -33,15 +32,6 @@ export function LiveTrackingScreen() {
     useEffect(() => {
         // demo: ensure we see something if filter is empty, or keep it strict
     }, []);
-
-    const stops = [
-        { name: 'Cyber City', time: 'Departed', status: 'completed' },
-        { name: 'IFFCO Chowk', time: 'Departed', status: 'completed' },
-        { name: 'MG Road', time: 'Current', status: 'current' },
-        { name: 'Rajiv Chowk', time: '5 min', status: 'upcoming' },
-        { name: 'Kashmere Gate', time: '12 min', status: 'upcoming' },
-        { name: 'ISBT Delhi', time: '18 min', status: 'upcoming' },
-    ];
 
     return (
         <div className="min-h-screen bg-slate-950 flex flex-col">
@@ -83,7 +73,7 @@ export function LiveTrackingScreen() {
                         <BusMarker
                             key={bus.id}
                             bus={bus}
-                            onClick={(b) => console.log('Selected', b)}
+                            onClick={(b: BusData) => console.log('Selected', b)}
                         />
                     ))}
 

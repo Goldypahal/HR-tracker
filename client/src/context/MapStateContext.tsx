@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import { io, Socket } from 'socket.io-client';
 import type { LatLngTuple } from 'leaflet';
 
@@ -13,6 +13,13 @@ export interface BusData {
     type?: 'AC' | 'NON-AC';
     nextStop?: string;
     eta?: string;
+    // Enhanced fields from DB
+    busNo?: string;
+    source?: string;
+    destination?: string;
+    via?: string;
+    depot?: string;
+    status?: string;
 }
 
 interface MapStateContextType {
@@ -49,13 +56,45 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
     const [isTracking, setIsTracking] = useState(false);
     const [socket, setSocket] = useState<Socket | null>(null);
 
+    // Registry to hold static data from DB (gpsId -> Bus Details)
+    const busRegistryRef = useRef<Record<string, any>>({});
+
     // Filtering State
     const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
     // Derived state for UI
     const filteredBuses = activeFilter
-        ? buses.filter(b => b.routeId.toLowerCase().includes(activeFilter.toLowerCase()) || b.id.toLowerCase().includes(activeFilter.toLowerCase()))
+        ? buses.filter(b =>
+            b.routeId.toLowerCase().includes(activeFilter.toLowerCase()) ||
+            b.id.toLowerCase().includes(activeFilter.toLowerCase()) ||
+            (b.busNo && b.busNo.toLowerCase().includes(activeFilter.toLowerCase()))
+        )
         : buses;
+
+    // 0. Fetch Static Data
+    useEffect(() => {
+        const fetchRegistry = async () => {
+            try {
+                const response = await fetch('http://localhost:3000/api/buses');
+                if (!response.ok) throw new Error('Failed to fetch buses');
+                const data = await response.json();
+
+                const registry: Record<string, any> = {};
+                data.forEach((b: any) => {
+                    // Index by gpsId (which correlates to socket data.id)
+                    if (b.gpsId) {
+                        registry[b.gpsId] = b;
+                    }
+                });
+                busRegistryRef.current = registry;
+                console.log('Bus Registry Loaded:', Object.keys(registry).length, 'buses');
+            } catch (err) {
+                console.error('Error loading bus registry:', err);
+            }
+        };
+
+        fetchRegistry();
+    }, []);
 
     // 1. Initialize Socket
     useEffect(() => {
@@ -65,27 +104,35 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
 
         newSocket.on('connect', () => {
             console.log('Connected to socket server');
-            // Initial subscription - for now, maybe subscribe to a default or large area if no user location
-            // Or wait for user location.
         });
 
         // Backend emits 'bus_location' for a single bus
         newSocket.on('bus_location', (data: any) => {
-            console.log('Received bus update:', data);
+            // console.log('Received bus update:', data);
 
             setBuses(prevBuses => {
                 const busIndex = prevBuses.findIndex(b => b.id === data.id);
 
+                // Lookup static details
+                const staticDetails = busRegistryRef.current[data.id] || {};
+
                 const newBusData: BusData = {
                     id: data.id,
-                    routeId: data.routeId || (busIndex >= 0 ? prevBuses[busIndex].routeId : 'Unknown'),
+                    routeId: staticDetails.busNo || data.routeId || (busIndex >= 0 ? prevBuses[busIndex].routeId : 'Unknown'),
                     position: [data.lat, data.lng],
                     speed: data.speed || 0,
                     passengers: data.passengers || 0,
                     lastUpdate: new Date(),
                     type: data.type,
                     nextStop: data.nextStop,
-                    eta: data.eta
+                    eta: data.eta,
+                    // Merged Static Fields
+                    busNo: staticDetails.busNo,
+                    source: staticDetails.from,
+                    destination: staticDetails.to,
+                    via: staticDetails.via,
+                    depot: staticDetails.depot,
+                    status: staticDetails.status
                 };
 
                 if (busIndex >= 0) {
@@ -127,7 +174,6 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
                     const key = `grid_${gridLat}_${gridLng}`;
 
                     // Subscribe to current and adjacent
-                    // Ideally check if changed to avoid spamming
                     socket.emit('subscribe_viewport', [key]);
                 }
             },

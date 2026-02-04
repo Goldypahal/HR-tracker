@@ -48,7 +48,7 @@ services:
   # 4. Backend Service
   backend:
     build:
-      context: ./backend
+      context: ./server
     container_name: hr_backend
     restart: always
     ports:
