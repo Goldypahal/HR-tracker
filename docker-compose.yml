@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # 1. Database (Postgres + TimescaleDB)
+  # Stores metadata (bus info, routes) and historical GPS data
+  timescaledb:
+    image: timescale/timescaledb-ha:pg14-latest
+    container_name: hr_timescaledb
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: hr_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+
+  # 2. Caching & Streaming Layer (Redis)
+  # Used for real-time pub/sub of bus updates and caching
+  redis:
+    image: redis:alpine
+    container_name: hr_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - app_network
+
+  # 3. GPS Ingestion Layer (MQTT Broker)
+  # Buses send GPS data here
+  mosquitto:
+    image: eclipse-mosquitto
+    container_name: hr_mqtt
+    restart: always
+    ports:
+      - "1883:1883" # MQTT
+      - "9001:9001" # Websocket
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    networks:
+      - app_network
+
+  # 4. Backend Service
+  backend:
+    build:
+      context: ./backend
+    container_name: hr_backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgres://admin:password@timescaledb:5432/hr_db
+      - MQTT_URL=mqtt://mosquitto:1883
+    depends_on:
+      - timescaledb
+      - redis
+      - mosquitto
+    networks:
+      - app_network
+
+  # 5. Flutter App (via Docker for Testing/Web)
+  flutter_app:
+    build:
+      context: ./hr_bus_tracker_flutter
+      dockerfile: ../docker/Dockerfile.flutter
+    container_name: hr_flutter_app
+    volumes:
+      - ./hr_bus_tracker_flutter:/app
+      - /app/build
+    environment:
+      - API_BASE_URL=http://backend:3000/api
+      - SOCKET_URL=http://backend:3000
+      - MQTT_BROKER_URL=mosquitto
+    depends_on:
+      - backend
+    networks:
+      - app_network
+
+volumes:
+  postgres_data:
+
+
+networks:
+  app_network:
+    driver: bridge

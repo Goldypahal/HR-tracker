@@ -1,0 +1,24 @@
+# Use Flutter SDK image
+FROM cirrusci/flutter:stable
+
+# Set working directory
+WORKDIR /app
+
+# Copy pubspec files
+COPY pubspec.yaml pubspec.lock ./
+
+# Get dependencies
+RUN flutter pub get
+
+# Copy source code
+COPY . .
+
+# Build APK (for Android testing)
+# Note: For real builds we usually need a signed key
+RUN flutter build apk --debug
+
+# Expose port if running web or api
+EXPOSE 8080
+
+# Keep container alive or run tests
+CMD ["flutter", "test"]
