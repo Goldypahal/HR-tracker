@@ -8,7 +8,7 @@ services:
     container_name: hr_timescaledb
     restart: always
     environment:
-      POSTGRES_USER: admin
+      POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
       POSTGRES_DB: hr_db
     ports:
@@ -55,7 +55,7 @@ services:
       - "3000:3000"
     environment:
       - REDIS_URL=redis://redis:6379
-      - DATABASE_URL=postgres://admin:password@timescaledb:5432/hr_db
+      - DATABASE_URL=postgres://postgres:password@timescaledb:5432/hr_db
       - MQTT_URL=mqtt://mosquitto:1883
     depends_on:
       - timescaledb

@@ -1,0 +1,132 @@
+import { motion } from 'framer-motion';
+import { Phone, Lock, ArrowRight, Chrome, Bus } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+
+export function AuthScreen() {
+    const [isOtpSent, setIsOtpSent] = useState(false);
+    const [identifier, setIdentifier] = useState('');
+    const [otp, setOtp] = useState('');
+    const navigate = useNavigate();
+
+    const handleSendOtp = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (identifier) setIsOtpSent(true);
+    };
+
+    const handleLogin = (e: React.FormEvent) => {
+        if (e && e.preventDefault) e.preventDefault();
+        navigate('/');
+    };
+
+    return (
+        <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center px-6 py-12">
+            <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="w-full max-w-md space-y-8"
+            >
+                <div className="text-center">
+                    <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-600 rounded-2xl transform -rotate-6 shadow-xl shadow-orange-500/20 mb-6">
+                        <Bus size={32} className="text-white" />
+                    </div>
+                    <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">HR Tracker</h2>
+                    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 font-medium tracking-wide uppercase text-[10px]">
+                        Haryana Roadways Digital Services
+                    </p>
+                </div>
+
+                <div className="mt-8 bg-white dark:bg-slate-900 shadow-[0_20px_50px_rgba(0,0,0,0.05)] dark:shadow-none rounded-[40px] p-10 border border-gray-100 dark:border-white/5">
+                    {!isOtpSent ? (
+                        <form className="space-y-6" onSubmit={handleSendOtp}>
+                            <div>
+                                <label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-3 ml-2">
+                                    Mobile Identity
+                                </label>
+                                <div className="relative">
+                                    <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                                    <input
+                                        type="tel"
+                                        required
+                                        value={identifier}
+                                        onChange={(e) => setIdentifier(e.target.value)}
+                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-none focus:ring-2 focus:ring-orange-600 dark:text-white transition-all font-bold placeholder:text-slate-300"
+                                        placeholder="+91 00000 00000"
+                                    />
+                                </div>
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="w-full bg-orange-600 hover:bg-orange-700 text-white py-5 rounded-2xl flex items-center justify-center gap-3 font-black shadow-lg shadow-orange-500/20 transition-all active:scale-[0.98]"
+                            >
+                                SEND PIN
+                                <ArrowRight size={18} strokeWidth={3} />
+                            </button>
+                        </form>
+                    ) : (
+                        <form className="space-y-6" onSubmit={handleLogin}>
+                            <div>
+                                <label className="block text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-3 ml-2">
+                                    Verification Pin
+                                </label>
+                                <div className="relative">
+                                    <Lock size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400" />
+                                    <input
+                                        type="text"
+                                        required
+                                        maxLength={6}
+                                        value={otp}
+                                        onChange={(e) => setOtp(e.target.value)}
+                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-none focus:ring-2 focus:ring-orange-600 dark:text-white font-black tracking-[0.5em] transition-all placeholder:text-slate-300 text-center"
+                                        placeholder="000000"
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsOtpSent(false)}
+                                    className="mt-4 text-[10px] font-black text-orange-600 uppercase tracking-widest hover:underline block w-full text-center"
+                                >
+                                    Use Different Number
+                                </button>
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="w-full bg-orange-600 hover:bg-orange-700 text-white py-5 rounded-2xl flex items-center justify-center gap-3 font-black shadow-lg shadow-orange-500/20 transition-all active:scale-[0.98]"
+                            >
+                                VERIFY IDENTITY
+                            </button>
+                        </form>
+                    )}
+
+                    <div className="mt-8">
+                        <button
+                            onClick={handleLogin}
+                            className="w-full bg-white dark:bg-slate-800 border border-slate-100 dark:border-white/5 hover:border-orange-200 dark:hover:border-orange-900 text-slate-700 dark:text-slate-300 py-5 rounded-2xl flex items-center justify-center gap-4 font-bold transition-all"
+                        >
+                            <Chrome size={20} className="text-orange-500" />
+                            Continue with G-Cloud
+                        </button>
+                    </div>
+
+                    <div className="mt-6 text-center">
+                        <Link
+                            to="/admin-login"
+                            className="inline-block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest hover:text-orange-600 transition-colors"
+                        >
+                            Establish Admin Connection →
+                        </Link>
+                    </div>
+                </div>
+
+                <div className="mt-10 text-center space-y-4">
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest leading-loose">
+                        Safe • Secure • Official<br />
+                        <span className="text-slate-300 dark:text-slate-700">Protected by 256-bit encryption</span>
+                    </p>
+                </div>
+            </motion.div>
+        </div>
+    );
+}

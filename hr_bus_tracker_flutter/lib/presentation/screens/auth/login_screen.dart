@@ -33,20 +33,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     });
   }
 
+  final _empIdController = TextEditingController();
+
   @override
   void dispose() {
     _tabController.dispose();
     _phoneController.dispose();
     _otpController.dispose();
+    _empIdController.dispose();
     super.dispose();
   }
 
   void _handleGoogleLogin() {
-    // Navigate to mode selection on success (mock for now, provider handles actual auth)
     ref.read(authProvider.notifier).loginWithGoogle();
-
-    // TEMPORARY: Assuming login success for UI testing flow
-    // In real app, listen to auth state changes in build()
   }
 
   void _handleSendOtp() {
@@ -276,7 +275,68 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   Widget _buildAdminLogin(AuthState state) {
     if (state.otpSent) return _buildOtpVerification();
-    return _buildPhoneInput('Admin Mobile');
+    return Column(
+      children: [
+        _buildTextField(
+          controller: _phoneController,
+          hint: 'Admin Mobile',
+          icon: Icons.phone,
+          keyboardType: TextInputType.phone,
+        ),
+        const SizedBox(height: 16),
+        _buildTextField(
+          controller: _empIdController,
+          hint: 'Employee ID',
+          icon: Icons.badge,
+        ),
+        const SizedBox(height: 20),
+        _buildLoginButton(onPressed: _handleSendOtp, label: 'Send OTP'),
+      ],
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+        prefixIcon: Icon(icon, color: Colors.white70),
+        filled: true,
+        fillColor: Colors.white.withOpacity(0.1),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoginButton(
+      {required VoidCallback onPressed, required String label}) {
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          elevation: 0,
+        ),
+        child: Text(label,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+      ),
+    );
   }
 
   Widget _buildPhoneInput(String hint) {

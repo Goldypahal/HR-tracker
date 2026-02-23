@@ -1,118 +1,93 @@
-import { Search, Mic, MapPin, Bell, BookmarkIcon, Map as MapIcon, Clock, ArrowRight } from 'lucide-react';
+import { Search, Mic, MapPin, BookmarkIcon, Map as MapIcon, Clock, ArrowRight, Bus } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 
 export function HomeScreen() {
     const navigate = useNavigate();
 
     const onSearchClick = () => navigate('/search');
 
+    const [recentSearches, setRecentSearches] = useState<any[]>([]);
+
+    useEffect(() => {
+        const saved = localStorage.getItem('search_history');
+        if (saved) setRecentSearches(JSON.parse(saved).map((s: string) => {
+            const [from, to] = s.split(' → ');
+            return { from, to };
+        }));
+    }, []);
+
     const quickAccessItems = [
-        { id: 'routes', label: 'My Routes', icon: Clock, color: 'text-blue-400' },
-        { id: 'nearby', label: 'Nearby Stops', icon: MapPin, color: 'text-emerald-400' },
-        { id: 'saved', label: 'Saved', icon: BookmarkIcon, color: 'text-amber-400' },
-        { id: 'map', label: 'Live Map', icon: MapIcon, color: 'text-purple-400' },
+        { id: 'routes', label: 'Routes', icon: Clock, color: 'text-orange-500' },
+        { id: 'nearby', label: 'Nearby', icon: MapPin, color: 'text-orange-400' },
+        { id: 'saved', label: 'Schedule', icon: BookmarkIcon, color: 'text-orange-500' },
+        { id: 'map', label: 'Tracking', icon: Bus, color: 'text-orange-600' },
     ];
 
     const popularRoutes = [
-        {
-            number: '401',
-            from: 'Gurgaon',
-            to: 'Delhi',
-            eta: '15 min',
-            distance: '28 km',
-            seats: 12
-        },
-        {
-            number: '22A',
-            from: 'Ambala',
-            to: 'Chandigarh',
-            eta: '25 min',
-            distance: '45 km',
-            seats: 8
-        },
-        {
-            number: '105',
-            from: 'Rohtak',
-            to: 'Panipat',
-            eta: '10 min',
-            distance: '62 km',
-            seats: 15
-        },
+        { number: '401', from: 'Gurgaon', to: 'Delhi', eta: '15 min', seats: 12 },
+        { number: '22A', from: 'Ambala', to: 'Chandigarh', eta: '25 min', seats: 8 },
+        { number: '105', from: 'Rohtak', to: 'Panipat', eta: '10 min', seats: 15 },
     ];
 
     return (
-        <div className="min-h-screen pb-24 overflow-y-auto custom-scrollbar">
-            {/* Header Section */}
-            <div className="px-6 pt-12 pb-6 relative">
-                <div className="flex justify-between items-start mb-6">
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                    >
-                        <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">
-                            HR Tracker
-                        </h1>
-                        <p className="text-slate-400 text-sm mt-1">Haryana Roadways Live</p>
-                    </motion.div>
-
-                    <button className="p-2 glass-card rounded-full text-slate-300 hover:text-white transition-colors relative">
-                        <Bell size={20} />
-                        <span className="absolute top-2 right-2.5 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                    </button>
-                </div>
-
-                {/* Location Badge */}
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 glass-card rounded-full text-xs text-slate-300">
-                    <MapPin size={12} className="text-emerald-400" />
-                    <span>Gurgaon, Haryana</span>
-                </div>
+        <div className="min-h-screen bg-white dark:bg-slate-950 pb-24 overflow-y-auto custom-scrollbar">
+            {/* Minimal Hero */}
+            <div className="pt-16 pb-12 px-8">
+                <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="flex flex-col items-start gap-4"
+                >
+                    <div className="w-12 h-12 bg-orange-600 rounded-2xl flex items-center justify-center shadow-lg shadow-orange-500/20">
+                        <Bus size={24} className="text-white" />
+                    </div>
+                    <div>
+                        <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">Explore HR</h1>
+                        <p className="text-slate-400 font-medium text-sm">Where are you heading today?</p>
+                    </div>
+                </motion.div>
             </div>
 
-            {/* Main Search */}
-            <div className="px-6 relative z-20">
+            {/* Main Search Bar */}
+            <div className="px-6 mb-12">
                 <motion.button
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 }}
                     onClick={onSearchClick}
-                    className="w-full glass-input rounded-2xl p-4 flex items-center gap-4 group transition-all"
+                    className="w-full h-16 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl px-6 flex items-center gap-4 group transition-all"
                 >
-                    <Search size={24} className="text-slate-400 group-hover:text-blue-400 transition-colors" />
-                    <span className="flex-1 text-left text-slate-500 group-hover:text-slate-300 transition-colors">
-                        Where to next?
+                    <Search size={22} className="text-slate-400 group-hover:text-orange-500 transition-colors" />
+                    <span className="flex-1 text-left text-slate-400 font-bold group-hover:text-slate-600 dark:group-hover:text-slate-300">
+                        Search Bus Stand or Route
                     </span>
-                    <div className="p-2 bg-slate-800/50 rounded-lg text-slate-400">
+                    <div className="w-10 h-10 bg-white dark:bg-slate-800 rounded-xl flex items-center justify-center text-slate-400 border border-slate-50 dark:border-slate-700">
                         <Mic size={18} />
                     </div>
                 </motion.button>
             </div>
 
-            {/* Quick Access Grid */}
-            <div className="px-6 mt-8">
-                <h2 className="text-sm font-semibold text-slate-400 mb-4 uppercase tracking-wider">
-                    Quick Access
-                </h2>
-
-                <div className="grid grid-cols-4 gap-3">
-                    {quickAccessItems.map((item, index) => (
+            {/* Quick Actions */}
+            <div className="px-6 mb-12">
+                <h2 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-6">Services</h2>
+                <div className="grid grid-cols-4 gap-4">
+                    {quickAccessItems.map((item, idx) => (
                         <motion.button
                             key={item.id}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.2 + index * 0.05 }}
+                            transition={{ delay: idx * 0.05 }}
                             onClick={() => {
                                 if (item.id === 'map') navigate('/tracking');
-                                else if (item.id === 'nearby') navigate('/stops');
-                                else if (item.id === 'saved') navigate('/booking');
                                 else navigate('/search');
                             }}
-                            className="flex flex-col items-center gap-2"
+                            className="flex flex-col items-center gap-3"
                         >
-                            <div className="glass-card w-14 h-14 rounded-2xl flex items-center justify-center hover:bg-white/5 transition-colors group">
-                                <item.icon size={24} className={`${item.color} group-hover:scale-110 transition-transform`} strokeWidth={2} />
+                            <div className="w-16 h-16 bg-white dark:bg-slate-900 rounded-[24px] border border-slate-100 dark:border-slate-800 flex items-center justify-center shadow-sm hover:border-orange-200 dark:hover:border-orange-900 transition-all group">
+                                <item.icon size={26} className={`${item.color} group-hover:scale-110 transition-transform`} />
                             </div>
-                            <span className="text-[10px] text-slate-400 font-medium">
+                            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400">
                                 {item.label}
                             </span>
                         </motion.button>
@@ -120,68 +95,76 @@ export function HomeScreen() {
                 </div>
             </div>
 
-            {/* Popular Routes */}
-            <div className="px-6 mt-8">
-                <div className="flex items-center justify-between mb-4">
-                    <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wider">
-                        Popular Routes
-                    </h2>
-                    <button className="text-xs text-blue-400 hover:text-blue-300">View All</button>
-                </div>
-
-                <div className="space-y-3">
-                    {popularRoutes.map((route, index) => (
-                        <motion.button
-                            key={route.number}
-                            initial={{ opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 0.4 + index * 0.1 }}
-                            onClick={() => navigate('/route-details')}
-                            className="w-full glass-card rounded-2xl p-4 hover:bg-white/5 transition-all group text-left relative overflow-hidden"
-                        >
-                            {/* Hover Gradient Effect */}
-                            <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-
-                            <div className="flex items-center gap-4 relative z-10">
-                                {/* Route Badge */}
-                                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                                    <span className="text-lg font-bold text-white font-mono">
-                                        {route.number}
-                                    </span>
-                                </div>
-
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-1.5">
-                                        <span className="text-sm font-semibold text-slate-200">
-                                            {route.from}
-                                        </span>
-                                        <ArrowRight size={14} className="text-slate-500" />
-                                        <span className="text-sm font-semibold text-slate-200">
-                                            {route.to}
-                                        </span>
+            {/* Popular & Recent */}
+            <div className="px-6 space-y-12">
+                {recentSearches.length > 0 && (
+                    <section>
+                        <div className="flex items-center justify-between mb-6">
+                            <h2 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Recent Trips</h2>
+                            <button className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Clear</button>
+                        </div>
+                        <div className="space-y-3">
+                            {recentSearches.slice(0, 3).map((route, idx) => (
+                                <button
+                                    key={idx}
+                                    onClick={() => navigate('/search', { state: { route } })}
+                                    className="w-full p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 flex items-center gap-4 hover:border-orange-100 dark:hover:border-orange-950 transition-all"
+                                >
+                                    <div className="w-10 h-10 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center text-slate-400">
+                                        <Clock size={16} />
                                     </div>
-                                    <div className="flex items-center gap-3 text-xs text-slate-400">
-                                        <span className="text-emerald-400 font-medium bg-emerald-400/10 px-1.5 py-0.5 rounded">
+                                    <div className="flex-1 text-left min-w-0">
+                                        <p className="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
+                                            {route.from} → {route.to}
+                                        </p>
+                                    </div>
+                                    <ArrowRight size={14} className="text-slate-300" />
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                <section>
+                    <div className="flex items-center justify-between mb-6">
+                        <h2 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Live Tracks</h2>
+                        <button className="text-[10px] font-black text-orange-600 uppercase tracking-widest">View Map</button>
+                    </div>
+                    <div className="space-y-4">
+                        {popularRoutes.map((route) => (
+                            <button
+                                key={route.number}
+                                onClick={() => navigate('/search')}
+                                className="w-full p-5 rounded-3xl bg-slate-50/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/60 flex items-center gap-5 group hover:bg-white dark:hover:bg-slate-900 hover:border-orange-100 dark:hover:border-orange-900 transition-all"
+                            >
+                                <div className="w-12 h-12 bg-white dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-sm border border-slate-100 dark:border-slate-700 font-black text-xs text-orange-600 dark:text-orange-400">
+                                    {route.number}
+                                </div>
+                                <div className="flex-1 text-left">
+                                    <p className="text-sm font-black text-slate-800 dark:text-slate-200 mb-1">
+                                        {route.from} <span className="text-slate-300 dark:text-slate-700 mx-1">→</span> {route.to}
+                                    </p>
+                                    <div className="flex items-center gap-3">
+                                        <span className="text-[10px] font-bold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20 px-2 py-0.5 rounded-full">
                                             {route.eta}
                                         </span>
-                                        <span>•</span>
-                                        <span>{route.seats} seats left</span>
+                                        <span className="text-[10px] font-bold text-slate-400 uppercase">{route.seats} seats</span>
                                     </div>
                                 </div>
-                            </div>
-                        </motion.button>
-                    ))}
-                </div>
+                            </button>
+                        ))}
+                    </div>
+                </section>
             </div>
 
-            {/* Promo / Banner Area */}
-            <div className="px-6 mt-8">
-                <div className="glass-panel p-5 rounded-2xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl -mr-10 -mt-10 pointer-events-none" />
-                    <h3 className="text-lg font-bold text-white mb-1">Get 20% Off</h3>
-                    <p className="text-xs text-slate-300 mb-3 max-w-[70%]">Book your first ticket via the app and get instant discount.</p>
-                    <button className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold rounded-lg transition-colors">
-                        Claim Offer
+            {/* Promo Card */}
+            <div className="px-6 mt-12 pb-12">
+                <div className="p-8 rounded-[40px] bg-orange-600 relative overflow-hidden shadow-xl shadow-orange-500/20">
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16 pointer-events-none" />
+                    <h3 className="text-xl font-black text-white mb-2">Smart Ticketing</h3>
+                    <p className="text-xs text-orange-100 mb-6 leading-relaxed opacity-80">Book your first ticket via the HR app and get instant cashback.</p>
+                    <button className="px-6 py-3 bg-white text-orange-600 text-xs font-black rounded-xl shadow-lg transition-transform active:scale-95">
+                        GET STARTED
                     </button>
                 </div>
             </div>

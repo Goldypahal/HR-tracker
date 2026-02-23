@@ -4,13 +4,25 @@ import 'package:flutter/cupertino.dart';
 class AppTheme {
   static ThemeData materialLight = ThemeData(
     useMaterial3: true,
+    scaffoldBackgroundColor: Colors.white,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Colors.blue,
+      primary: Colors.blue,
+      onPrimary: Colors.white,
+      surface: Colors.white,
+      onSurface: Colors.black87,
       brightness: Brightness.light,
     ),
     appBarTheme: const AppBarTheme(
       elevation: 0,
-      centerTitle: false,
+      centerTitle: true,
+      backgroundColor: Colors.blue,
+      foregroundColor: Colors.white,
+    ),
+    cardTheme: CardThemeData(
+      color: Colors.white,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
   );
 
@@ -20,15 +32,14 @@ class AppTheme {
     colorScheme: ColorScheme.fromSeed(
       seedColor: Colors.blue,
       brightness: Brightness.dark,
-      background: const Color(0xFF020617),
       surface: const Color(0xFF0F172A), // slate-900
       primary: Colors.blue,
       secondary: Colors.amber,
-      tertiary: Color(0xFF10B981), // Emerald
+      tertiary: const Color(0xFF10B981), // Emerald
     ),
     appBarTheme: const AppBarTheme(
       elevation: 0,
-      centerTitle: false,
+      centerTitle: true,
       backgroundColor: Colors.transparent,
     ),
   );

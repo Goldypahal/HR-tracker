@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../bus/bus_detail_screen.dart';
+import '../notifications/notification_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -57,17 +59,19 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _HomeHeader extends StatelessWidget {
+class _HomeHeader extends ConsumerWidget {
   const _HomeHeader();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final primaryColor = Theme.of(context).primaryColor;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-      decoration: const BoxDecoration(
-        color: Color(0xFF2196F3), // Primary Blue
-        borderRadius: BorderRadius.only(
+      decoration: BoxDecoration(
+        color: primaryColor,
+        borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(30),
           bottomRight: Radius.circular(30),
         ),
@@ -87,7 +91,6 @@ class _HomeHeader extends StatelessWidget {
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
-                      fontFamily: 'Roboto', // Or standard sans-serif
                       letterSpacing: 1.0,
                     ),
                   ),
@@ -104,44 +107,132 @@ class _HomeHeader extends StatelessWidget {
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  shape: BoxShape.circle,
+              InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const NotificationScreen()),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.notifications_outlined,
+                      color: Colors.white),
                 ),
-                child: const Icon(Icons.notifications_outlined,
-                    color: Colors.white),
               ),
             ],
           ),
           const SizedBox(height: 24),
           // Search Bar
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
+          Column(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: TextField(
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: 'Where are you going?',
-                icon: Icon(Icons.search, color: Colors.blue.withOpacity(0.8)),
-                suffixIcon:
-                    Icon(Icons.mic, color: Colors.blue.withOpacity(0.8)),
+                child: TextField(
+                  style: const TextStyle(color: Colors.black87),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: 'Where are you going?',
+                    hintStyle: TextStyle(color: Colors.grey.shade400),
+                    icon: Icon(Icons.search,
+                        color: primaryColor.withOpacity(0.8)),
+                    suffixIcon:
+                        Icon(Icons.mic, color: primaryColor.withOpacity(0.8)),
+                  ),
+                  onChanged: (val) {
+                    // In real app, we'd update a state provider here
+                  },
+                ),
               ),
-            ),
+            ],
           ),
+          const SizedBox(height: 24),
+          const _MyRoutesSection(),
         ],
       ),
+    );
+  }
+}
+
+class _MyRoutesSection extends StatelessWidget {
+  const _MyRoutesSection();
+
+  @override
+  Widget build(BuildContext context) {
+    // Mocking recent routes as per requirement "only 10 recent"
+    final recentRoutes = [
+      'Delhi - Chandigarh',
+      'Gurgaon - Jaipur',
+      'Rohtak - Panipat',
+      'Ambala - Delhi',
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'MY ROUTES',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                letterSpacing: 1.2,
+              ),
+            ),
+            Text(
+              'RECENT 10',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.6),
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 40,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: recentRoutes.length,
+            itemBuilder: (context, index) {
+              return Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white.withOpacity(0.1)),
+                ),
+                child: Text(
+                  recentRoutes[index],
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

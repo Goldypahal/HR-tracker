@@ -7,11 +7,11 @@ export default {
     theme: {
         extend: {
             colors: {
-                primary: '#0f172a', // Slate 900
-                secondary: '#334155', // Slate 700
-                accent: '#f59e0b', // Amber 500
-                danger: '#ef4444', // Red 500
-                success: '#22c55e', // Green 500
+                primary: '#F97316', // Orange 500
+                secondary: '#0F172A', // Slate 900
+                accent: '#FB923C', // Orange 400
+                danger: '#ef4444',
+                success: '#22c55e',
             },
             fontFamily: {
                 sans: ['Inter', 'sans-serif'],

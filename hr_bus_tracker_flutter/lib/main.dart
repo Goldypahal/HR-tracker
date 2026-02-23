@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'data/providers/auth_provider.dart';
+import 'data/providers/theme_provider.dart';
 import 'presentation/screens/auth/login_screen.dart';
 import 'presentation/screens/home/home_screen.dart';
 import 'presentation/screens/map/bus_map_screen.dart';
@@ -18,12 +19,13 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
+    final themeMode = ref.watch(themeProvider);
 
     return MaterialApp(
       title: 'HR Bus Tracker',
       theme: AppTheme.materialLight,
       darkTheme: AppTheme.materialDark,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       home: authState.isAuthenticated
           ? const MainScaffold()
           : const LoginScreen(),
