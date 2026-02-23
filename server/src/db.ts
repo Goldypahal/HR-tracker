@@ -68,6 +68,66 @@ export class DBService {
             throw err;
         }
     }
+
+    // FAQ OPERATIONS
+    async getFaqs(): Promise<any[]> {
+        const res = await pool.query('SELECT * FROM faqs ORDER BY created_at DESC');
+        return res.rows;
+    }
+
+    async addFaq(faq: any): Promise<any> {
+        const res = await pool.query(
+            'INSERT INTO faqs (question, answer, replies) VALUES ($1, $2, $3) RETURNING *',
+            [faq.question, faq.answer, JSON.stringify(faq.replies || [])]
+        );
+        return res.rows[0];
+    }
+
+    async addReply(faqId: number, reply: any): Promise<boolean> {
+        await pool.query(
+            'UPDATE faqs SET replies = replies || $1::jsonb WHERE id = $2',
+            [JSON.stringify(reply), faqId]
+        );
+        return true;
+    }
+
+    async deleteFaq(id: number): Promise<boolean> {
+        await pool.query('DELETE FROM faqs WHERE id = $1', [id]);
+        return true;
+    }
+
+    // COMPLAINT OPERATIONS
+    async getComplaints(userId?: string): Promise<any[]> {
+        let query = 'SELECT * FROM complaints';
+        const params = [];
+        if (userId) {
+            query += ' WHERE user_id = $1';
+            params.push(userId);
+        }
+        query += ' ORDER BY created_at DESC';
+        const res = await pool.query(query, params);
+        return res.rows;
+    }
+
+    async addComplaint(complaint: any): Promise<any> {
+        const res = await pool.query(
+            'INSERT INTO complaints (user_id, subject, description, bus_no, ticket_no, media) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
+            [
+                complaint.user_id,
+                complaint.subject,
+                complaint.description,
+                complaint.bus_no,
+                complaint.ticket_no,
+                JSON.stringify(complaint.media || [])
+            ]
+        );
+        return res.rows[0];
+    }
+
+    async updateComplaintStatus(id: number, status: string): Promise<boolean> {
+        await pool.query('UPDATE complaints SET status = $1 WHERE id = $2', [status, id]);
+        return true;
+    }
 }
 
 export const dbService = new DBService();

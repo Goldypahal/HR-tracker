@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import { io, Socket } from 'socket.io-client';
+import { API_BASE_URL, SOCKET_URL } from '../api/config';
+import { fetchWithTimeout } from '../api/utils';
 import type { LatLngTuple } from 'leaflet';
 
 // Define types
@@ -33,6 +35,8 @@ interface MapStateContextType {
     socket: Socket | null;
     activeFilter: string | null;
     setActiveFilter: (filter: string | null) => void;
+    routeFilter: { from: string; to: string } | null;
+    setRouteFilter: (filter: { from: string; to: string } | null) => void;
 }
 
 const MapStateContext = createContext<MapStateContextType | undefined>(undefined);
@@ -61,21 +65,37 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
 
     // Filtering State
     const [activeFilter, setActiveFilter] = useState<string | null>(null);
+    const [routeFilter, setRouteFilter] = useState<{ from: string; to: string } | null>(null);
 
     // Derived state for UI
-    const filteredBuses = activeFilter
-        ? buses.filter(b =>
-            b.routeId.toLowerCase().includes(activeFilter.toLowerCase()) ||
-            b.id.toLowerCase().includes(activeFilter.toLowerCase()) ||
-            (b.busNo && b.busNo.toLowerCase().includes(activeFilter.toLowerCase()))
-        )
-        : buses;
+    const filteredBuses = buses.filter(b => {
+        // Apply Route Filter if exists
+        if (routeFilter) {
+            const matchesSource = !routeFilter.from || (b.source && b.source.toLowerCase().includes(routeFilter.from.toLowerCase()));
+            const matchesDest = !routeFilter.to || (b.destination && b.destination.toLowerCase().includes(routeFilter.to.toLowerCase()));
+            if (!matchesSource || !matchesDest) return false;
+        }
+
+        // Apply string search filter
+        if (activeFilter) {
+            const search = activeFilter.toLowerCase();
+            return (
+                b.routeId.toLowerCase().includes(search) ||
+                b.id.toLowerCase().includes(search) ||
+                (b.busNo && b.busNo.toLowerCase().includes(search)) ||
+                (b.source && b.source.toLowerCase().includes(search)) ||
+                (b.destination && b.destination.toLowerCase().includes(search))
+            );
+        }
+
+        return true;
+    });
 
     // 0. Fetch Static Data
     useEffect(() => {
         const fetchRegistry = async () => {
             try {
-                const response = await fetch('http://localhost:3000/api/buses');
+                const response = await fetchWithTimeout(`${API_BASE_URL}/api/buses`, { timeout: 3000 });
                 if (!response.ok) throw new Error('Failed to fetch buses');
                 const data = await response.json();
 
@@ -98,9 +118,12 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
 
     // 1. Initialize Socket
     useEffect(() => {
-        // Determine socket URL (environment variable or default)
-        const socketUrl = 'http://localhost:3000'; // Updated to match backend PORT
-        const newSocket = io(socketUrl);
+        // Determine socket URL from centralized config
+        const socketUrl = SOCKET_URL;
+        const newSocket = io(socketUrl, {
+            timeout: 5000,
+            reconnectionAttempts: 5
+        });
 
         newSocket.on('connect', () => {
             console.log('Connected to socket server');
@@ -196,7 +219,9 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
         setIsTracking,
         socket,
         activeFilter,
-        setActiveFilter
+        setActiveFilter,
+        routeFilter,
+        setRouteFilter
     };
 
     return (

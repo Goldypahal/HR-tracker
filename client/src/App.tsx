@@ -10,6 +10,11 @@ import BusStopPage from './pages/BusStopPage';
 import ComplaintsPage from './pages/ComplaintsPage';
 import FarePage from './pages/FarePage';
 import AdminDashboardPage from './pages/AdminDashboard';
+import { AuthScreen } from './features/auth/AuthScreen';
+import { AdminLoginScreen } from './features/auth/AdminLoginScreen';
+import SettingsScreen from './features/settings/SettingsScreen';
+import FAQScreen from './features/help/FAQScreen';
+import ScheduleTrackerScreen from './features/schedule/ScheduleTrackerScreen';
 import 'leaflet/dist/leaflet.css';
 
 import { MapStateProvider } from './context/MapStateContext';
@@ -20,6 +25,8 @@ function App() {
       <MapStateProvider>
         <Router>
           <Routes>
+            <Route path="/login" element={<AuthScreen />} />
+            <Route path="/admin-login" element={<AdminLoginScreen />} />
             <Route path="/admin" element={<AdminDashboardPage />} />
 
             {/* Main App Layout */}
@@ -33,6 +40,9 @@ function App() {
               <Route path="/stops" element={<BusStopPage />} />
               <Route path="/complaints" element={<ComplaintsPage />} />
               <Route path="/fare" element={<FarePage />} />
+              <Route path="/settings" element={<SettingsScreen />} />
+              <Route path="/faq" element={<FAQScreen />} />
+              <Route path="/schedule" element={<ScheduleTrackerScreen />} />
             </Route>
           </Routes>
         </Router>

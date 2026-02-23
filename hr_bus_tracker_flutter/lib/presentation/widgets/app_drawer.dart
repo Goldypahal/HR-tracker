@@ -4,15 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/providers/auth_provider.dart';
-import '../screens/fare/check_fare_screen.dart';
-import '../screens/stops/nearest_stand_screen.dart';
+import '../../data/providers/theme_provider.dart';
 import '../screens/schedule/scheduled_buses_screen.dart';
 import '../screens/sos/emergency_screen.dart';
 import '../screens/complaints/file_complaint_screen.dart';
-import '../screens/complaints/complaint_history_screen.dart';
-import '../screens/pass/bus_pass_screen.dart';
 import '../screens/help/help_screen.dart';
-import '../screens/about/about_screen.dart';
+import '../screens/settings/settings_screen.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -57,71 +54,58 @@ class AppDrawer extends ConsumerWidget {
                     children: [
                       _buildDrawerItem(
                         context,
-                        icon: LucideIcons.indianRupee,
-                        title: 'Check Fare',
+                        icon: LucideIcons.settings,
+                        title: 'Settings',
                         color: Colors.white,
                         onTap: () =>
-                            _navigateTo(context, const CheckFareScreen()),
-                      ),
-                      _buildDrawerItem(
-                        context,
-                        icon: LucideIcons.qrCode, // Changed icon for pass
-                        title: 'Bus Pass',
-                        color: AppColors.secondary,
-                        onTap: () =>
-                            _navigateTo(context, const BusPassScreen()),
+                            _navigateTo(context, const SettingsScreen()),
                       ),
                       _buildDrawerItem(
                         context,
                         icon: LucideIcons.calendarClock,
-                        title: 'Schedule',
+                        title: 'Bus Schedule',
                         color: Colors.white,
                         onTap: () =>
                             _navigateTo(context, const ScheduledBusesScreen()),
                       ),
                       _buildDrawerItem(
                         context,
-                        icon: LucideIcons.mapPin,
-                        title: 'Nearest Stop',
+                        icon: LucideIcons.helpCircle,
+                        title: 'Help & FAQ',
                         color: Colors.white,
-                        onTap: () =>
-                            _navigateTo(context, const NearestStandScreen()),
+                        onTap: () => _navigateTo(context, const HelpScreen()),
                       ),
-
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Divider(color: Colors.white24),
-                      ),
-
                       _buildDrawerItem(
                         context,
                         icon: LucideIcons.alertTriangle,
-                        title: 'File Complaint',
+                        title: 'Complaints',
                         color: Colors.white,
                         onTap: () =>
                             _navigateTo(context, const FileComplaintScreen()),
                       ),
-                      _buildDrawerItem(
-                        context,
-                        icon: LucideIcons.history,
-                        title: 'My Complaints',
-                        color: Colors.white,
-                        onTap: () => _navigateTo(
-                            context, const ComplaintHistoryScreen()),
-                      ),
 
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 12),
                         child: Divider(color: Colors.white24),
                       ),
 
-                      _buildDrawerItem(
-                        context,
-                        icon: LucideIcons.helpCircle,
-                        title: 'Help & FAQ',
-                        color: Colors.white70,
-                        onTap: () => _navigateTo(context, const HelpScreen()),
+                      // Theme Switch
+                      Consumer(
+                        builder: (context, ref, child) {
+                          final isDark =
+                              ref.watch(themeProvider.notifier).isDarkMode;
+                          return _buildDrawerItem(
+                            context,
+                            icon: isDark ? LucideIcons.sun : LucideIcons.moon,
+                            title: isDark ? 'Light Theme' : 'Dark Theme',
+                            color: Colors.amberAccent,
+                            onTap: () {
+                              ref.read(themeProvider.notifier).toggleTheme();
+                            },
+                          );
+                        },
                       ),
+
                       const SizedBox(height: 16),
 
                       // Logout
@@ -131,8 +115,12 @@ class AppDrawer extends ConsumerWidget {
                         title: 'Logout',
                         color: Colors.redAccent,
                         tileColor: Colors.red.withOpacity(0.1),
-                        onTap: () {
-                          ref.read(authProvider.notifier).logout();
+                        onTap: () async {
+                          await ref.read(authProvider.notifier).logout();
+                          if (context.mounted) {
+                            Navigator.pushNamedAndRemoveUntil(
+                                context, '/', (route) => false);
+                          }
                         },
                       ),
                     ],
