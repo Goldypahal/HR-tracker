@@ -1,21 +1,9 @@
-import { Calendar, MapPin, Clock, ArrowRight, Plus, Trash2, Edit2, Info } from 'lucide-react';
-import { useState } from 'react';
+import { Calendar, MapPin, Clock, ArrowRight, Plus, Info } from 'lucide-react';
+import { useState, useEffect } from 'react';
 
-interface BusSchedule {
-    id: number;
-    busNumber: string;
-    from: string;
-    to: string;
-    departureTime: string;
-    arrivalTime: string;
-    type: 'Express' | 'Ordinary' | 'Volvo';
-    frequency: string;
-}
 
-import { useNavigate, useLocation } from 'react-router-dom';
 import { API_BASE_URL } from '../../api/config';
 import { fetchWithTimeout } from '../../api/utils';
-import { useEffect } from 'react';
 
 interface BusSchedule {
     id: number;
@@ -38,10 +26,8 @@ export default function ScheduleTrackerScreen() {
 
     useEffect(() => {
         const fetchSchedules = async () => {
-            if (from.length < 2 && to.length < 2) {
-                setSchedules([]);
-                return;
-            }
+            if (from.length > 0 && from.length < 2) return;
+            if (to.length > 0 && to.length < 2) return;
 
             setIsLoading(true);
             try {
@@ -114,37 +100,37 @@ export default function ScheduleTrackerScreen() {
                     filteredSchedules.map(schedule => (
                         <div key={schedule.id} className="p-5 glass-card rounded-[2rem] border border-gray-100 dark:border-white/5 relative group hover:shadow-lg transition-all">
                             <div className="flex justify-between items-start mb-4">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${schedule.service_type.includes('Express') ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/20' :
-                                    schedule.service_type.includes('Volvo') ? 'bg-purple-100 text-purple-600 dark:bg-purple-500/20' :
-                                        'bg-gray-100 text-gray-600 dark:bg-white/10'
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${schedule.service_type?.includes('Express') ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/20' :
+                                        schedule.service_type?.includes('Volvo') ? 'bg-purple-100 text-purple-600 dark:bg-purple-500/20' :
+                                            'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'
                                     }`}>
-                                    {schedule.service_type}
+                                    {schedule.service_type || 'Ordinary'}
                                 </span>
-                                <span className="text-xs font-medium text-gray-400">{schedule.service_days}</span>
+                                <span className="text-xs font-medium text-gray-400">{schedule.service_days || 'Daily'}</span>
                             </div>
 
-                            <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center justify-between mb-4 mt-2">
                                 <div>
-                                    <p className="text-lg font-black text-gray-800 dark:text-white">{schedule.departure_time}</p>
-                                    <p className="text-xs text-gray-500 font-medium">{schedule.source}</p>
+                                    <p className="text-2xl font-black text-gray-800 dark:text-gray-100">{schedule.departure_time}</p>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{schedule.source}</p>
                                 </div>
                                 <div className="flex flex-col items-center flex-1 px-4">
-                                    <div className="w-full h-px border-t-2 border-dashed border-gray-200 dark:border-white/10 relative">
-                                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-slate-800 p-1 text-[#2196F3]">
+                                    <div className="w-full h-px border-t-2 border-dashed border-gray-200 dark:border-gray-700 relative">
+                                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white dark:bg-slate-900 p-1 text-[#2196F3]">
                                             <ArrowRight size={14} />
                                         </div>
                                     </div>
-                                    <span className="text-[10px] font-bold text-[#2196F3] mt-2">{schedule.operator}</span>
+                                    <span className="text-[11px] font-bold text-[#2196F3] mt-2">{schedule.operator}</span>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-lg font-black text-gray-800 dark:text-white">--:--</p>
-                                    <p className="text-xs text-gray-500 font-medium">{schedule.destination}</p>
+                                    <p className="text-2xl font-black text-gray-800 dark:text-gray-100">--:--</p>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{schedule.destination}</p>
                                 </div>
                             </div>
 
                             <div className="flex items-center justify-between pt-4 border-t border-gray-50 dark:border-white/5 mt-2">
                                 <div className="flex gap-4">
-                                    <p className="text-xs text-gray-400">Via: {schedule.via}</p>
+                                    <p className="text-sm text-gray-500 w-48 truncate" title={schedule.via}>Via: {schedule.via}</p>
                                 </div>
                                 <button className="text-xs font-bold text-[#2196F3] flex items-center gap-1">
                                     <Info size={14} />

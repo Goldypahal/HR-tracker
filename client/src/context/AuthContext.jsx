@@ -3,8 +3,8 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 const AuthContext = createContext({
     user: null,
     role: null,
-    loginUser: () => { },
-    loginAdmin: () => { },
+    loginUser: (data) => { },
+    loginAdmin: (data) => { },
     logout: () => { }
 });
 

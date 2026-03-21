@@ -1,0 +1,92 @@
+---
+# 3. Kafka (Kraft Mode Cluster) - 3 nodes for durability
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+  namespace: hr-tracker
+spec:
+  serviceName: "kafka"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: kafka
+  template:
+    metadata:
+      labels:
+        app: kafka
+    spec:
+      containers:
+      - name: kafka
+        image: bitnami/kafka:latest
+        env:
+        - name: KAFKA_CFG_NODE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: KAFKA_CFG_PROCESS_ROLES
+          value: "controller,broker"
+        - name: KAFKA_CFG_CONTROLLER_QUORUM_VOTERS
+          value: "0@kafka-0:9093,1@kafka-1:9093,2@kafka-2:9093"
+        - name: KAFKA_CFG_LISTENERS
+          value: "PLAINTEXT://:9092,CONTROLLER://:9093"
+        - name: KAFKA_CFG_ADVERTISED_LISTENERS
+          value: "PLAINTEXT://kafka:9092"
+        - name: KAFKA_CFG_CONTROLLER_LISTENER_NAMES
+          value: "CONTROLLER"
+        ports:
+        - containerPort: 9092
+        - containerPort: 9093
+---
+
+# 4. EMQ X (Clustered MQTT) - 3 nodes
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: emqx
+  namespace: hr-tracker
+spec:
+  serviceName: "emqx"
+  replicas: 3
+  selector:
+    matchLabels:
+      app: emqx
+  template:
+    metadata:
+      labels:
+        app: emqx
+    spec:
+      containers:
+      - name: emqx
+        image: emqx/emqx:latest
+        env:
+        - name: EMQX_CLUSTER__DISCOVERY_STRATEGY
+          value: "dns"
+        - name: EMQX_CLUSTER__DNS__NAME
+          value: "emqx.hr-tracker.svc.cluster.local"
+        - name: EMQX_CLUSTER__DNS__APP
+          value: "emqx"
+        - name: EMQX_DASHBOARD__ADMIN_PASSWORD
+          value: "public"
+        ports:
+        - containerPort: 1883 # MQTT
+        - containerPort: 8083 # WebSocket
+        - containerPort: 18083 # Dashboard
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: emqx
+  namespace: hr-tracker
+spec:
+  ports:
+  - name: mqtt
+    port: 1883
+  - name: ws
+    port: 8083
+  - name: dash
+    port: 18083
+  selector:
+    app: emqx
+  clusterIP: None # Headless service for DNS discovery

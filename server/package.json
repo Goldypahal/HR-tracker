@@ -6,7 +6,9 @@
     "build": "npx tsc",
     "start": "node dist/index.js",
     "dev": "npx nodemon --exec \"npx -y tsx\" src/index.ts",
-    "simulate": "npx ts-node src/simulator.ts"
+    "simulate": "npx ts-node src/sim-service.ts",
+    "worker": "npx ts-node src/ingestion-worker.ts",
+    "test": "vitest run"
   },
   "keywords": [],
   "author": "",
@@ -14,18 +16,19 @@
   "description": "",
   "dependencies": {
     "@types/multer": "^2.0.0",
-    "aedes": "^0.51.3",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
     "mqtt": "^5.14.1",
     "multer": "^2.0.2",
-    "pdf-parse": "^2.4.5",
+    "pdf2json": "^4.0.2",
     "pg": "^8.17.1",
     "redis": "^5.10.0",
     "socket.io": "^4.8.3",
-    "sqlite": "^5.1.1",
-    "sqlite3": "^5.0.2"
+    "kafkajs": "^2.2.4",
+    "compression": "^1.7.5",
+    "helmet": "^8.0.0",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
@@ -35,6 +38,9 @@
     "@types/pg": "^8.16.0",
     "nodemon": "^3.1.11",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.3"
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "@types/compression": "^1.7.5",
+    "vitest": "^3.0.5"
   }
 }

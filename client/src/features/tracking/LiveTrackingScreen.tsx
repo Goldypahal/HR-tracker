@@ -36,12 +36,52 @@ export function LiveTrackingScreen() {
     };
 
     useEffect(() => {
-        if (location.state?.route) {
-            const { from, to } = location.state.route;
-            setRouteFilter({ from, to });
-            fetchSchedules(from, to);
+        let routeData = location.state?.route;
+
+        if (routeData) {
+            // Save to localStorage with timestamp
+            localStorage.setItem('lastActiveRoute', JSON.stringify({
+                data: routeData,
+                timestamp: Date.now()
+            }));
+        } else {
+            // Recover from localStorage if state was lost
+            const saved = localStorage.getItem('lastActiveRoute');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                // 10 minutes expiry = 600000 ms
+                if (Date.now() - parsed.timestamp < 600000) {
+                    routeData = parsed.data;
+                } else {
+                    localStorage.removeItem('lastActiveRoute');
+                }
+            }
         }
-    }, [location.state]);
+
+        if (routeData) {
+            const { from, to, plannedRoutes } = routeData;
+            setRouteFilter({ from, to });
+
+            if (plannedRoutes && plannedRoutes.directRoutes?.length > 0) {
+                // We have exact direct routes from planner
+                setScheduledBuses(plannedRoutes.directRoutes);
+            } else if (plannedRoutes && plannedRoutes.connectingRoutes?.length > 0) {
+                // We have connecting routes
+                const formattedConnections = plannedRoutes.connectingRoutes.map((conn: any) => ({
+                    id: `conn-${conn.leg1_id}-${conn.leg2_id}`,
+                    operator: 'Connecting',
+                    source: conn.origin,
+                    destination: conn.final_destination,
+                    departure_time: conn.leg1_time,
+                    service_type: conn.type,
+                    via: `Transfer at ${conn.transfer_station} (${conn.leg2_time})`
+                }));
+                setScheduledBuses(formattedConnections);
+            } else {
+                fetchSchedules(from, to);
+            }
+        }
+    }, [location.state, setRouteFilter]);
 
     const fetchSchedules = async (from: string, to: string) => {
         setIsLoadingSchedules(true);
@@ -86,7 +126,7 @@ export function LiveTrackingScreen() {
                 <div className="absolute top-0 left-0 right-0 z-[1000] p-4 pointer-events-none flex items-center justify-between">
                     <button
                         onClick={onBack}
-                        className="p-3 bg-white dark:bg-slate-900 shadow-sm rounded-full text-slate-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 transition-colors pointer-events-auto border border-slate-200 dark:border-slate-800 active:scale-95"
+                        className="p-3 bg-white dark:bg-slate-900 shadow-sm rounded-full text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-accent transition-colors pointer-events-auto border border-slate-200 dark:border-slate-800 active:scale-95"
                     >
                         <ArrowLeft size={20} />
                     </button>
@@ -108,9 +148,10 @@ export function LiveTrackingScreen() {
                     style={{ height: '100%', width: '100%' }}
                     zoomControl={false}
                 >
+                    {/* PHASE 2: Budget Optimization using MapMyIndia for 2M+ users */}
                     <TileLayer
-                        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+                        url={`https://apis.mapmyindia.com/advancedmaps/v1/${import.meta.env.VITE_MAPMYINDIA_KEY || 'YOUR_KEY'}/style_mono/{z}/{x}/{y}.png`}
+                        attribution='&copy; <a href="https://www.mapmyindia.com/api/advanced-maps/doc/raster-tile-api">MapMyIndia</a>'
                     />
 
                     {buses.map(bus => (
@@ -144,17 +185,17 @@ export function LiveTrackingScreen() {
                             className="pt-2"
                         >
                             <div className="flex items-center gap-6 mb-8">
-                                <div className="w-20 h-20 bg-orange-50 dark:bg-orange-950/20 rounded-3xl flex items-center justify-center border border-orange-100 dark:border-orange-900/30 shrink-0 shadow-sm">
-                                    <div className="text-orange-600 dark:text-orange-400 font-black text-2xl tracking-tighter">
+                                <div className="w-20 h-20 bg-primary/5 dark:bg-primary/20 rounded-3xl flex items-center justify-center border border-primary/10 dark:border-primary/30 shrink-0 shadow-sm">
+                                    <div className="text-primary dark:text-accent font-black text-2xl tracking-tighter">
                                         {selectedBus.routeId?.substring(0, 2).toUpperCase() || 'HR'}
                                     </div>
                                 </div>
                                 <div className="min-w-0">
                                     <h3 className="text-2xl font-black text-slate-900 dark:text-white leading-tight mb-2 truncate">
-                                        {selectedBus.source} <span className="text-slate-300 dark:text-slate-700 font-light mx-1">→</span> {selectedBus.destination}
+                                        {selectedBus.source} <span className="text-slate-400 dark:text-slate-600 font-light mx-1">→</span> {selectedBus.destination}
                                     </h3>
                                     <div className="flex items-center gap-2">
-                                        <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${selectedBus.isLive ? 'bg-orange-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
+                                        <span className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${selectedBus.isLive ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}`}>
                                             {selectedBus.isLive && <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />}
                                             {selectedBus.isLive ? 'Live Track' : 'Scheduled'}
                                         </span>
@@ -181,7 +222,7 @@ export function LiveTrackingScreen() {
                             {selectedBus.via && (
                                 <div className="mb-8 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-sm">
                                     <div className="flex items-center gap-2 mb-3">
-                                        <MapPin size={12} className="text-orange-500" />
+                                        <MapPin size={12} className="text-primary" />
                                         <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Via Transit Points</h4>
                                     </div>
                                     <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
@@ -190,7 +231,7 @@ export function LiveTrackingScreen() {
                                 </div>
                             )}
 
-                            <button className="w-full py-5 rounded-2xl bg-orange-600 text-white font-bold flex items-center justify-center gap-3 shadow-lg shadow-orange-500/20 active:scale-[0.98] transition-all hover:bg-orange-700">
+                            <button className="w-full py-5 rounded-2xl bg-primary text-white font-bold flex items-center justify-center gap-3 shadow-lg shadow-primary/20 active:scale-[0.98] transition-all hover:bg-primary-hover">
                                 <Navigation size={18} strokeWidth={3} />
                                 Start Live Tracking
                             </button>
@@ -198,7 +239,7 @@ export function LiveTrackingScreen() {
                     ) : (
                         <div className="py-20 text-center">
                             {isLoadingSchedules ? (
-                                <div className="animate-spin w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full mx-auto" />
+                                <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full mx-auto" />
                             ) : (
                                 <p className="text-slate-400 font-medium">No active buses on this route</p>
                             )}
@@ -214,20 +255,20 @@ export function LiveTrackingScreen() {
                                     <button
                                         key={bus.id}
                                         onClick={() => setSelectedBusId(bus.id)}
-                                        className={`w-full p-5 flex items-center gap-5 rounded-[28px] border transition-all text-left ${selectedBusId === bus.id ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/20 ring-1 ring-orange-500/20' : 'border-slate-50 dark:border-slate-800/50 dark:bg-slate-800/30 hover:border-orange-200 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
+                                        className={`w-full p-5 flex items-center gap-5 rounded-[28px] border transition-all text-left ${selectedBusId === bus.id ? 'border-primary bg-primary/5 dark:bg-primary/20 ring-1 ring-primary/20' : 'border-slate-50 dark:border-slate-800/50 dark:bg-slate-800/30 hover:border-primary/20 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                                     >
-                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm ${selectedBusId === bus.id ? 'bg-orange-600 text-white' : 'bg-white dark:bg-slate-800 text-slate-400 border border-slate-100 dark:border-slate-700'}`}>
+                                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm ${selectedBusId === bus.id ? 'bg-primary text-white' : 'bg-white dark:bg-slate-800 text-slate-400 border border-slate-100 dark:border-slate-700'}`}>
                                             <div className="font-bold text-sm">{bus.isLive ? '●' : '🕒'}</div>
                                         </div>
                                         <div className="flex-1 overflow-hidden">
-                                            <p className={`text-sm font-bold truncate mb-0.5 ${selectedBusId === bus.id ? 'text-orange-900 dark:text-orange-200' : 'text-slate-800 dark:text-slate-200'}`}>
+                                            <p className={`text-base font-bold truncate mb-0.5 ${selectedBusId === bus.id ? 'text-slate-900 dark:text-slate-200' : 'text-slate-800 dark:text-slate-200'}`}>
                                                 {bus.isLive ? 'Live now' : (bus as any).departureTime}
                                             </p>
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest truncate">{bus.routeId}</p>
+                                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest truncate">{bus.routeId}</p>
                                         </div>
                                         <div className="text-right shrink-0">
-                                            <div className="text-[10px] font-black text-orange-500 uppercase tracking-widest mb-0.5">{bus.type?.split(' ')[0]}</div>
-                                            <div className="text-[9px] text-slate-400 font-medium">{bus.via?.split(',')[0]}</div>
+                                            <div className="text-xs font-black text-primary uppercase tracking-widest mb-0.5">{bus.type?.split(' ')[0]}</div>
+                                            <div className="text-[10px] text-slate-400 font-medium">{bus.via?.split(',')[0]}</div>
                                         </div>
                                     </button>
                                 ))}

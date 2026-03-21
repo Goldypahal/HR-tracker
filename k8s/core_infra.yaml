@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hr-tracker
+
+---
+
+# 1. TimescaleDB (StatefulSet)
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: timescaledb
+  namespace: hr-tracker
+spec:
+  serviceName: "timescaledb"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: timescaledb
+  template:
+    metadata:
+      labels:
+        app: timescaledb
+    spec:
+      containers:
+      - name: timescaledb
+        image: timescale/timescaledb-ha:pg14-latest
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "postgres"
+        - name: POSTGRES_PASSWORD
+          value: "password"
+        - name: POSTGRES_DB
+          value: "hr_db"
+        volumeMounts:
+        - name: pgdata
+          mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+  - metadata:
+      name: pgdata
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 100Gi
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: timescaledb
+  namespace: hr-tracker
+spec:
+  ports:
+  - port: 5432
+  selector:
+    app: timescaledb
+
+---
+
+# 2. Redis (Deployment)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: hr-tracker
+spec:
+  replicas: 3 # High availability for 2M users
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:alpine
+        ports:
+        - containerPort: 6379
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: hr-tracker
+spec:
+  ports:
+  - port: 6379
+  selector:
+    app: redis
