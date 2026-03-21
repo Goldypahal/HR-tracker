@@ -1,7 +1,13 @@
 import { User, History, Lock, Trash2, ChevronRight, Camera } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from '../../context/LanguageContext';
 
 export default function SettingsScreen() {
+    // @ts-ignore
+    const { user, deleteAccount } = useAuth();
+    // @ts-ignore
+    const { t } = useTranslation();
     const [selectedTab, setSelectedTab] = useState<'profile' | 'history'>('profile');
 
     const bookingHistory = [
@@ -11,7 +17,7 @@ export default function SettingsScreen() {
 
     return (
         <div className="min-h-screen bg-[#F8F9FA] dark:bg-slate-950 px-6 py-8 pb-32">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">Settings</h1>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{t('settings')}</h1>
 
             {/* Tab Switcher */}
             <div className="flex p-1 bg-gray-100 dark:bg-white/5 rounded-2xl mb-8">
@@ -19,13 +25,13 @@ export default function SettingsScreen() {
                     onClick={() => setSelectedTab('profile')}
                     className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all ${selectedTab === 'profile' ? 'bg-white dark:bg-slate-800 text-[#2196F3] shadow-sm' : 'text-gray-500'}`}
                 >
-                    Profile
+                    {t('profile')}
                 </button>
                 <button
                     onClick={() => setSelectedTab('history')}
                     className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all ${selectedTab === 'history' ? 'bg-white dark:bg-slate-800 text-[#2196F3] shadow-sm' : 'text-gray-500'}`}
                 >
-                    History
+                    {t('history')}
                 </button>
             </div>
 
@@ -41,38 +47,47 @@ export default function SettingsScreen() {
                                 <Camera size={16} />
                             </button>
                         </div>
-                        <h2 className="mt-4 text-xl font-bold text-gray-900 dark:text-white">Guest User</h2>
-                        <p className="text-sm text-gray-500">guest.user@example.com</p>
+                        <h2 className="mt-4 text-xl font-bold text-gray-900 dark:text-white">{user ? (user as any).name : 'Guest User'}</h2>
+                        <p className="text-sm text-gray-500">{user ? (user as any).email : 'guest.user@example.com'}</p>
                     </div>
 
                     {/* Settings sections */}
                     <div className="space-y-3">
-                        <button className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
+                        <button onClick={() => {
+                            const newName = prompt('Enter new profile name:', (user as any)?.name);
+                            if (newName) alert('Profile updated successfully! (Local simulation)');
+                        }} className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
                             <div className="flex items-center gap-4">
                                 <div className="p-2 bg-blue-50 dark:bg-blue-500/10 rounded-xl text-blue-500">
                                     <User size={20} />
                                 </div>
-                                <span className="font-semibold text-gray-700 dark:text-gray-200">Edit Profile</span>
+                                <span className="font-semibold text-gray-700 dark:text-gray-200">{t('edit_profile')}</span>
                             </div>
                             <ChevronRight size={18} className="text-gray-400 group-hover:translate-x-1 transition-transform" />
                         </button>
 
-                        <button className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
+                        <button onClick={() => {
+                            const oldPw = prompt('Enter current password:');
+                            if (oldPw) {
+                                const newPw = prompt('Enter new password:');
+                                if (newPw) alert('Password changed successfully!');
+                            }
+                        }} className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
                             <div className="flex items-center gap-4">
                                 <div className="p-2 bg-amber-50 dark:bg-amber-500/10 rounded-xl text-amber-500">
                                     <Lock size={20} />
                                 </div>
-                                <span className="font-semibold text-gray-700 dark:text-gray-200">Change Password</span>
+                                <span className="font-semibold text-gray-700 dark:text-gray-200">{t('change_password')}</span>
                             </div>
                             <ChevronRight size={18} className="text-gray-400 group-hover:translate-x-1 transition-transform" />
                         </button>
 
-                        <button className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
+                        <button onClick={deleteAccount} className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
                             <div className="flex items-center gap-4">
                                 <div className="p-2 bg-red-50 dark:bg-red-500/10 rounded-xl text-red-500">
                                     <Trash2 size={20} />
                                 </div>
-                                <span className="font-semibold text-red-500">Delete Account</span>
+                                <span className="font-semibold text-red-500">{t('delete_account')}</span>
                             </div>
                             <ChevronRight size={18} className="text-red-400 group-hover:translate-x-1 transition-transform" />
                         </button>

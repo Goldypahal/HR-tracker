@@ -1,8 +1,9 @@
-import { ArrowRight, Search, Clock, MapPin, Bus, Navigation } from 'lucide-react';
+import { ArrowRight, Search, MapPin, Bus, Navigation } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../api/config';
+import { useTranslation } from '../../context/LanguageContext';
 
 export function SearchScreen() {
     const [from, setFrom] = useState('');
@@ -10,11 +11,14 @@ export function SearchScreen() {
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [activeInput, setActiveInput] = useState<'from' | 'to' | null>(null);
     const [history, setHistory] = useState<string[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
     const navigate = useNavigate();
+    // @ts-ignore
+    const { t } = useTranslation();
 
     useEffect(() => {
         const saved = localStorage.getItem('search_history');
-        if (saved) setHistory(JSON.parse(saved));
+        if (saved) setHistory(JSON.parse(saved) as string[]);
     }, []);
 
     const fetchSuggestions = async (query: string) => {
@@ -24,7 +28,7 @@ export function SearchScreen() {
         }
         try {
             const response = await fetch(`${API_BASE_URL}/api/depots`);
-            const data = await response.json();
+            const data = await response.json() as string[];
             const uniqueData = Array.from(new Set(data.map((d: string) => d.toUpperCase())));
             const filtered = uniqueData.filter((d: string) => d.includes(query.toUpperCase())).slice(0, 5);
             setSuggestions(filtered);
@@ -33,12 +37,27 @@ export function SearchScreen() {
         }
     };
 
-    const onSearchClick = () => {
-        if (from && to) {
+    const onSearchClick = async () => {
+        if (!from || !to) return;
+        setIsSearching(true);
+
+        try {
+            // First hit our new Route Planner API
+            const res = await fetch(`${API_BASE_URL}/api/route-planner?source=${from}&destination=${to}`);
+            const data = await res.json();
+
             const newHistory = Array.from(new Set([`${from} → ${to}`, ...history])).slice(0, 3);
             setHistory(newHistory);
             localStorage.setItem('search_history', JSON.stringify(newHistory));
+
+            // Pass the planned route data to the Tracking/Booking screens
+            navigate('/tracking', { state: { route: { from, to, plannedRoutes: data } } });
+        } catch (err) {
+            console.error("Route planning failed", err);
+            // Fallback to legacy tracking entry
             navigate('/tracking', { state: { route: { from, to } } });
+        } finally {
+            setIsSearching(false);
         }
     };
 
@@ -49,7 +68,7 @@ export function SearchScreen() {
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="w-20 h-20 bg-orange-500 rounded-[24px] mx-auto mb-8 flex items-center justify-center shadow-xl shadow-orange-500/20"
+                    className="w-20 h-20 bg-primary rounded-[24px] mx-auto mb-8 flex items-center justify-center shadow-xl shadow-primary/20"
                 >
                     <Bus size={40} className="text-white" />
                 </motion.div>
@@ -65,13 +84,13 @@ export function SearchScreen() {
                         <div className="absolute left-[11px] top-12 bottom-12 w-[1px] bg-slate-100 dark:bg-slate-800" />
 
                         <div className="relative">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-10 mb-2 block">Origin</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-10 mb-2 block">{t('origin')}</label>
                             <div className="flex items-center gap-4">
-                                <div className="w-6 h-6 rounded-full border-2 border-orange-500 flex items-center justify-center bg-white dark:bg-slate-900 z-10 shrink-0">
-                                    <div className="w-1.5 h-1.5 bg-orange-500 rounded-full" />
+                                <div className="w-6 h-6 rounded-full border-2 border-primary flex items-center justify-center bg-white dark:bg-slate-900 z-10 shrink-0">
+                                    <div className="w-1.5 h-1.5 bg-primary rounded-full" />
                                 </div>
                                 <input
-                                    className="flex-1 bg-slate-50 dark:bg-slate-800 py-4 px-6 rounded-2xl text-slate-800 dark:text-white font-bold placeholder:text-slate-300 outline-none border border-transparent focus:border-orange-100 dark:focus:border-orange-900 focus:bg-white dark:focus:bg-slate-900 transition-all"
+                                    className="flex-1 bg-slate-50 dark:bg-slate-800 py-4 px-6 rounded-2xl text-slate-800 dark:text-white font-bold placeholder:text-slate-300 outline-none border border-transparent focus:border-primary/10 dark:focus:border-primary/90 focus:bg-white dark:focus:bg-slate-900 transition-all"
                                     placeholder="Source Station"
                                     value={from}
                                     onChange={(e) => {
@@ -84,13 +103,13 @@ export function SearchScreen() {
                         </div>
 
                         <div className="relative">
-                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-10 mb-2 block">Destination</label>
+                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-10 mb-2 block">{t('destination')}</label>
                             <div className="flex items-center gap-4">
                                 <div className="w-6 h-6 rounded-full border-2 border-slate-200 dark:border-slate-700 flex items-center justify-center bg-white dark:bg-slate-900 z-10 shrink-0">
                                     <div className="w-1.5 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full" />
                                 </div>
                                 <input
-                                    className="flex-1 bg-slate-50 dark:bg-slate-800 py-4 px-6 rounded-2xl text-slate-800 dark:text-white font-bold placeholder:text-slate-300 outline-none border border-transparent focus:border-orange-100 dark:focus:border-orange-900 focus:bg-white dark:focus:bg-slate-900 transition-all"
+                                    className="flex-1 bg-slate-50 dark:bg-slate-800 py-4 px-6 rounded-2xl text-slate-800 dark:text-white font-bold placeholder:text-slate-300 outline-none border border-transparent focus:border-primary/20 dark:focus:border-primary/30 focus:bg-white dark:focus:bg-slate-900 transition-all"
                                     placeholder="Drop Point"
                                     value={to}
                                     onChange={(e) => {
@@ -119,7 +138,7 @@ export function SearchScreen() {
                                         }}
                                         className="w-full text-left px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 group transition-colors"
                                     >
-                                        <MapPin size={16} className="text-slate-300 group-hover:text-orange-500" />
+                                        <MapPin size={16} className="text-slate-300 group-hover:text-primary" />
                                         <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{s}</span>
                                     </button>
                                 ))}
@@ -129,17 +148,18 @@ export function SearchScreen() {
 
                     <button
                         onClick={onSearchClick}
-                        className="w-full mt-10 py-5 rounded-2xl bg-orange-600 text-white font-bold flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-lg shadow-orange-500/10 hover:bg-orange-700"
+                        disabled={isSearching}
+                        className="w-full mt-10 py-5 rounded-2xl bg-primary text-white font-bold flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-lg shadow-primary/10 hover:bg-primary-hover disabled:opacity-70"
                     >
-                        <Search size={20} strokeWidth={3} />
-                        Find My Bus
+                        <Search size={20} strokeWidth={3} className={isSearching ? 'animate-spin' : ''} />
+                        {isSearching ? 'Planning Route...' : t('find_my_bus')}
                     </button>
                 </div>
 
                 {/* Recent Searches */}
                 {history.length > 0 && (
                     <div className="mt-12 px-2 pb-10">
-                        <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">Recently Tracked</h3>
+                        <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-6">{t('recent')}</h3>
                         <div className="grid gap-4">
                             {history.map((item, idx) => (
                                 <button
@@ -149,15 +169,15 @@ export function SearchScreen() {
                                         setFrom(f);
                                         setTo(t);
                                     }}
-                                    className="flex items-center justify-between p-5 rounded-[24px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-orange-100 dark:hover:border-orange-900 transition-all group"
+                                    className="flex items-center justify-between p-5 rounded-[24px] bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-primary/10 dark:hover:border-primary/90 transition-all group"
                                 >
                                     <div className="flex items-center gap-4">
-                                        <div className="w-10 h-10 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-orange-50 dark:group-hover:bg-orange-900/20 group-hover:text-orange-500 transition-colors">
+                                        <div className="w-10 h-10 bg-slate-50 dark:bg-slate-800 rounded-xl flex items-center justify-center text-slate-400 group-hover:bg-primary/5 dark:group-hover:bg-primary/20 group-hover:text-primary transition-colors">
                                             <Navigation size={18} />
                                         </div>
                                         <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{item}</span>
                                     </div>
-                                    <ArrowRight size={16} className="text-slate-300 group-hover:text-orange-500 transition-colors" />
+                                    <ArrowRight size={16} className="text-slate-300 group-hover:text-primary transition-colors" />
                                 </button>
                             ))}
                         </div>

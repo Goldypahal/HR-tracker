@@ -2,15 +2,20 @@ import { useState } from 'react';
 import { BookOpen, Calendar, Users, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import CityAutocomplete from '../components/CityAutocomplete';
+import { API_BASE_URL } from '../api/config';
 
 const BookingPage = () => {
     const { t } = useTranslation();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [step, setStep] = useState(1);
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [fareParams, setFareParams] = useState<any>(null);
 
     return (
         <div className="relative w-full h-full bg-slate-950/80 backdrop-blur-xl p-8 overflow-y-auto pt-20 pointer-events-auto">
@@ -95,26 +100,60 @@ const BookingPage = () => {
                                     </div>
                                 </div>
                                 <button
-                                    onClick={() => setStep(2)}
+                                    onClick={async () => {
+                                        if (!from || !to) return;
+                                        setStep(2);
+                                        const res = await fetch(`${API_BASE_URL}/api/fare?source=${from}&destination=${to}`);
+                                        const data = await res.json();
+                                        setFareParams(data);
+                                    }}
                                     className="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-xl font-bold text-white transition-all shadow-lg active:scale-98 mt-4"
                                 >
-                                    Search Available Buses
+                                    Get Fare & Availability
                                 </button>
                             </motion.div>
                         )}
 
-                        {step === 2 && (
+                        {step === 2 && fareParams && (
                             <motion.div
                                 key="step2"
                                 initial={{ opacity: 0, x: 20 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 exit={{ opacity: 0, x: -20 }}
-                                className="space-y-6 text-center py-20"
+                                className="space-y-6 text-center py-10"
                             >
-                                <CheckCircle2 size={64} className="mx-auto text-emerald-500 mb-4" />
-                                <h2 className="text-2xl font-bold">Feature Coming Soon!</h2>
-                                <p className="text-gray-400">Electronic seat selection and integration with HR Online portal is under maintenance.</p>
-                                <button onClick={() => setStep(1)} className="text-blue-500 font-bold hover:underline mt-4">Go Back</button>
+                                <div className="p-8 bg-blue-500/10 border border-blue-500/20 rounded-3xl inline-block mb-4">
+                                    <h2 className="text-4xl font-black text-white">₹{fareParams.fare_amount}</h2>
+                                    <p className="text-blue-400 font-bold uppercase tracking-widest text-xs mt-2">Total Fare</p>
+                                </div>
+                                <h3 className="text-xl font-bold">{fareParams.source} <ArrowRight className="inline mx-2 text-gray-500" size={18} /> {fareParams.destination}</h3>
+                                <p className="text-gray-400 mb-8">Digital Ticket generated via HR Online Gateway.</p>
+
+                                <button
+                                    onClick={async () => {
+                                        setIsProcessing(true);
+                                        const res = await fetch(`${API_BASE_URL}/api/tickets`, {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({
+                                                user_id: user ? (user as any).email : 'guest',
+                                                source: fareParams.source,
+                                                destination: fareParams.destination,
+                                                fare_amount: fareParams.fare_amount
+                                            })
+                                        });
+                                        const data = await res.json();
+                                        setIsProcessing(false);
+                                        if (data.success) {
+                                            navigate('/ticket', { state: { ticket: data.ticket } });
+                                        }
+                                    }}
+                                    disabled={isProcessing}
+                                    className="w-full bg-emerald-500 hover:bg-emerald-600 py-4 rounded-xl font-bold text-white transition-all shadow-xl shadow-emerald-500/20 active:scale-98 disabled:opacity-50"
+                                >
+                                    {isProcessing ? 'Processing Payment...' : 'Confirm & Pay'}
+                                </button>
+                                <button onClick={() => setStep(1)} className="text-slate-400 font-bold hover:text-white mt-4 border-b border-transparent hover:border-white transition-all pb-1">Cancel</button>
                             </motion.div>
                         )}
                     </AnimatePresence>

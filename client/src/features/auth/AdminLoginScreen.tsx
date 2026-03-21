@@ -23,8 +23,8 @@ export function AdminLoginScreen() {
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center px-6 py-12 relative overflow-hidden">
             {/* Background elements */}
-            <div className="absolute top-0 right-0 w-80 h-80 bg-orange-500/5 rounded-full blur-3xl -mr-40 -mt-40 pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-80 h-80 bg-orange-600/5 rounded-full blur-3xl -ml-40 -mb-40 pointer-events-none" />
+            <div className="absolute top-0 right-0 w-80 h-80 bg-primary/5 rounded-full blur-3xl -mr-40 -mt-40 pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-80 h-80 bg-primary/5 rounded-full blur-3xl -ml-40 -mb-40 pointer-events-none" />
 
             <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -32,7 +32,7 @@ export function AdminLoginScreen() {
                 className="w-full max-w-md space-y-8 relative z-10"
             >
                 <div className="text-center">
-                    <div className="inline-flex items-center justify-center w-20 h-20 bg-orange-600 rounded-[2rem] transform rotate-3 shadow-2xl shadow-orange-500/30 mb-6 ring-4 ring-white dark:ring-slate-900">
+                    <div className="inline-flex items-center justify-center w-20 h-20 bg-primary rounded-[2rem] transform rotate-3 shadow-2xl shadow-primary/30 mb-6 ring-4 ring-white dark:ring-slate-900">
                         <ShieldCheck size={40} className="text-white" />
                     </div>
                     <h2 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Admin Portal</h2>
@@ -49,13 +49,13 @@ export function AdminLoginScreen() {
                                     Personnel Code
                                 </label>
                                 <div className="relative group">
-                                    <Hash size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-orange-600 transition-colors" />
+                                    <Hash size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" />
                                     <input
                                         type="text"
                                         required
                                         value={employeeId}
                                         onChange={(e) => setEmployeeId(e.target.value)}
-                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-transparent focus:border-orange-600/20 focus:bg-white dark:focus:bg-slate-800 dark:text-white transition-all outline-none font-bold"
+                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-transparent focus:border-primary/20 focus:bg-white dark:focus:bg-slate-800 dark:text-white transition-all outline-none font-bold"
                                         placeholder="HRW-ID-XXXX"
                                     />
                                 </div>
@@ -66,13 +66,13 @@ export function AdminLoginScreen() {
                                     Registered Mobile
                                 </label>
                                 <div className="relative group">
-                                    <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-orange-600 transition-colors" />
+                                    <Phone size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" />
                                     <input
                                         type="tel"
                                         required
                                         value={mobile}
                                         onChange={(e) => setMobile(e.target.value)}
-                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-transparent focus:border-orange-600/20 focus:bg-white dark:focus:bg-slate-800 dark:text-white transition-all outline-none font-bold"
+                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-transparent focus:border-primary/20 focus:bg-white dark:focus:bg-slate-800 dark:text-white transition-all outline-none font-bold"
                                         placeholder="Verification Number"
                                     />
                                 </div>
@@ -80,7 +80,7 @@ export function AdminLoginScreen() {
 
                             <button
                                 type="submit"
-                                className="w-full bg-slate-900 dark:bg-orange-600 text-white py-5 rounded-2xl flex items-center justify-center gap-3 font-black shadow-xl transition-all active:scale-[0.98] group tracking-wider"
+                                className="w-full bg-slate-900 dark:bg-primary text-white py-5 rounded-2xl flex items-center justify-center gap-3 font-black shadow-xl transition-all active:scale-[0.98] group tracking-wider"
                             >
                                 AUTHORIZE
                                 <ArrowRight size={18} strokeWidth={3} className="transition-transform group-hover:translate-x-1" />
@@ -93,14 +93,14 @@ export function AdminLoginScreen() {
                                     Admin Vault Key
                                 </label>
                                 <div className="relative group">
-                                    <Lock size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-orange-600 transition-colors" />
+                                    <Lock size={18} className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" />
                                     <input
                                         type="text"
                                         required
                                         maxLength={6}
                                         value={otp}
                                         onChange={(e) => setOtp(e.target.value)}
-                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-transparent focus:border-orange-600/20 dark:text-white font-black tracking-[0.5em] transition-all outline-none text-center"
+                                        className="w-full pl-14 pr-4 py-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border-2 border-transparent focus:border-primary/20 dark:text-white font-black tracking-[0.5em] transition-all outline-none text-center"
                                         placeholder="000000"
                                     />
                                 </div>
@@ -108,7 +108,7 @@ export function AdminLoginScreen() {
                                     <button
                                         type="button"
                                         onClick={() => setIsOtpSent(false)}
-                                        className="text-[10px] font-black text-orange-600 uppercase tracking-widest hover:underline"
+                                        className="text-[10px] font-black text-primary uppercase tracking-widest hover:underline"
                                     >
                                         Edit Profile
                                     </button>
@@ -120,7 +120,7 @@ export function AdminLoginScreen() {
 
                             <button
                                 type="submit"
-                                className="w-full bg-orange-600 text-white py-5 rounded-2xl flex items-center justify-center gap-3 font-black shadow-lg shadow-orange-500/30 transition-all active:scale-[0.98]"
+                                className="w-full bg-primary text-white py-5 rounded-2xl flex items-center justify-center gap-3 font-black shadow-lg shadow-primary/30 transition-all active:scale-[0.98]"
                             >
                                 ENTER DASHBOARD
                             </button>
@@ -129,7 +129,7 @@ export function AdminLoginScreen() {
                 </div>
 
                 <div className="flex items-center justify-center gap-3 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
-                    <ShieldCheck size={14} className="text-orange-500" />
+                    <ShieldCheck size={14} className="text-primary" />
                     <span>Secure Admin End</span>
                 </div>
             </motion.div>

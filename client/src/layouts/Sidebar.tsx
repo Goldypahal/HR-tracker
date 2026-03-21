@@ -1,6 +1,7 @@
 import { MapPin, Search, Clock, Home, Settings, AlertCircle, HelpCircle, Calendar, LogOut, X, Moon, Sun, Bus } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/LanguageContext';
 
 interface SidebarProps {
     onClose?: () => void;
@@ -10,6 +11,7 @@ interface SidebarProps {
 
 export function Sidebar({ onClose, theme, toggleTheme }: SidebarProps) {
     const { logout, user } = useAuth();
+    const { lang, setLang, t } = useTranslation();
     const navigate = useNavigate();
 
     const handleLogout = () => {
@@ -19,14 +21,14 @@ export function Sidebar({ onClose, theme, toggleTheme }: SidebarProps) {
     };
 
     const menuItems = [
-        { icon: Home, label: 'Dashboard', path: '/' },
-        { icon: Search, label: 'Find Bus', path: '/search' },
-        { icon: MapPin, label: 'Live Tracking', path: '/tracking' },
-        { icon: Clock, label: 'Book Tickets', path: '/booking' },
-        { icon: Calendar, label: 'Scheduled Bus', path: '/schedule' },
-        { icon: HelpCircle, label: 'F&Q', path: '/faq' },
+        { icon: Home, label: t('live_map'), path: '/' },
+        { icon: Search, label: t('find_buses'), path: '/search' },
+        { icon: MapPin, label: t('live_map'), path: '/tracking' },
+        { icon: Clock, label: t('book_tickets'), path: '/booking' },
+        { icon: Calendar, label: t('schedule'), path: '/schedule' },
+        { icon: HelpCircle, label: 'FAQ', path: '/faq' },
         { icon: Settings, label: 'Settings', path: '/settings' },
-        { icon: AlertCircle, label: 'Complaints', path: '/complaints' },
+        { icon: AlertCircle, label: t('complaints'), path: '/complaints' },
     ];
 
     return (
@@ -34,12 +36,12 @@ export function Sidebar({ onClose, theme, toggleTheme }: SidebarProps) {
             {/* Brand & Close */}
             <div className="flex items-center justify-between mb-8 mt-2">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-orange-600 rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/30">
+                    <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/30">
                         <Bus size={20} className="text-white" />
                     </div>
                     <div>
                         <h2 className="text-lg font-bold text-gray-800 dark:text-white leading-tight">HR Tracker</h2>
-                        <span className="text-[10px] font-black text-orange-600 uppercase tracking-widest">Haryana Roadways</span>
+                        <span className="text-[10px] font-black text-primary uppercase tracking-widest">Haryana Roadways</span>
                     </div>
                 </div>
                 {onClose && (
@@ -61,8 +63,8 @@ export function Sidebar({ onClose, theme, toggleTheme }: SidebarProps) {
                         onClick={onClose}
                         className={({ isActive }) =>
                             `flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all group ${isActive
-                                ? 'bg-orange-600 text-white shadow-lg shadow-orange-500/20'
-                                : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-orange-600'
+                                ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                                : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-primary'
                             }`
                         }
                     >
@@ -78,14 +80,28 @@ export function Sidebar({ onClose, theme, toggleTheme }: SidebarProps) {
                     <span className="text-xs font-medium text-gray-500 dark:text-gray-400">Theme</span>
                     <button
                         onClick={toggleTheme}
-                        className="p-1.5 bg-white dark:bg-slate-800 rounded-lg shadow-sm text-orange-600 hover:scale-110 transition-transform"
+                        className="p-1.5 bg-white dark:bg-slate-800 rounded-lg shadow-sm text-primary hover:scale-110 transition-transform"
                     >
                         {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
                     </button>
                 </div>
 
+                <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-white/5 rounded-xl">
+                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{t('language')}</span>
+                    <select
+                        value={lang}
+                        onChange={(e) => setLang(e.target.value)}
+                        className="bg-transparent text-sm font-bold text-gray-800 dark:text-white outline-none cursor-pointer"
+                    >
+                        <option value="en" className="text-black">EN</option>
+                        <option value="hi" className="text-black">HI</option>
+                        <option value="es" className="text-black">ES</option>
+                        <option value="fr" className="text-black">FR</option>
+                    </select>
+                </div>
+
                 <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 dark:bg-white/5 rounded-2xl">
-                    <div className="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center text-white font-bold">
+                    <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white font-bold">
                         {user ? (user as any).name?.charAt(0) : 'G'}
                     </div>
                     <div className="flex-1 min-w-0">

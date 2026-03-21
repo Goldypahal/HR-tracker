@@ -10,14 +10,20 @@ const pgPool = new Pool({
     connectionString: process.env.DATABASE_URL || 'postgres://postgres:password@localhost:5432/hr_db'
 });
 
-const DATA_DIR = path.join(__dirname, '../../data pdf');
+const DATA_DIR = path.resolve(process.cwd(), '../data pdf');
 
 async function bulkImport() {
     console.log('🚀 Starting Bulk PDF Import...');
+    console.log(`📁 Target Directory: ${DATA_DIR}`);
 
     try {
+        if (!fs.existsSync(DATA_DIR)) {
+            console.error(`❌ Data directory NOT FOUND at: ${DATA_DIR}`);
+            return;
+        }
+
         const files = fs.readdirSync(DATA_DIR).filter(file => file.endsWith('.pdf'));
-        console.log(`📂 Found ${files.length} PDF files in directory.`);
+        console.log(`📂 Found ${files.length} PDF files.`);
 
         let totalRecords = 0;
 
@@ -28,7 +34,7 @@ async function bulkImport() {
             const buffer = fs.readFileSync(filePath);
             const entries = await parseRoadwaysPDF(buffer);
 
-            console.log(`✨ Extracted ${entries.length} records from ${file}`);
+            console.log(`✨ Extracted ${entries.length} records from: ${file}`);
 
             for (const entry of entries) {
                 await pgPool.query(
@@ -40,7 +46,7 @@ async function bulkImport() {
             totalRecords += entries.length;
         }
 
-        console.log(`✅ SUCCESS: Imported ${totalRecords} records from ${files.length} files.`);
+        console.log(`✅ SUCCESS: Imported ${totalRecords} records.`);
     } catch (err) {
         console.error('❌ Bulk Import Failed:', err);
     } finally {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Marker } from 'react-leaflet';
 import L from 'leaflet';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -33,6 +33,8 @@ interface BusMarkerProps {
 }
 
 const BusMarker = ({ bus, onClick, isHighlighted }: BusMarkerProps) => {
+    // Force a read of bus if TS is not detecting it
+    if (!bus) return null;
     const { latitude, longitude, speed = 0, bearing = 0, status = 'active' } = bus;
 
     const [pos, setPos] = useState<[number, number]>([latitude, longitude]);
@@ -69,7 +71,7 @@ const BusMarker = ({ bus, onClick, isHighlighted }: BusMarkerProps) => {
                 start[1] + (target[1] - start[1]) * ease
             ]);
 
-            setAngle(a => smoothAngle(a, bearing));
+            setAngle((a: number) => smoothAngle(a, bearing));
 
             if (p < 1) animRef.current = requestAnimationFrame(animate);
         };
@@ -82,19 +84,19 @@ const BusMarker = ({ bus, onClick, isHighlighted }: BusMarkerProps) => {
 
     const iconMarkup = useMemo(() => renderToStaticMarkup(
         <div className="w-[80px] h-[80px] relative flex items-center justify-center">
-            {/* Selection Highlight - Orange */}
+            {/* Selection Highlight - Blue */}
             {isHighlighted && (
-                <div className="absolute inset-0 bg-orange-500/10 dark:bg-orange-500/20 rounded-full animate-pulse blur-lg scale-150" />
+                <div className="absolute inset-0 bg-blue-500/10 dark:bg-blue-500/20 rounded-full animate-pulse blur-lg scale-150" />
             )}
 
-            {/* Pulsing effect for active buses - Orange */}
+            {/* Pulsing effect for active buses - Blue */}
             {status === 'active' && (
-                <div className={`absolute inset-0 rounded-full animate-ping opacity-20 scale-110 ${isHighlighted ? 'bg-orange-400' : 'bg-orange-500/40'}`} />
+                <div className={`absolute inset-0 rounded-full animate-ping opacity-20 scale-110 ${isHighlighted ? 'bg-blue-400' : 'bg-blue-500/40'}`} />
             )}
 
             {/* 3D Bus Image with Rotation */}
             <div
-                className={`relative z-10 transition-transform duration-500 ease-out p-1 bg-white dark:bg-slate-900 rounded-full shadow-md border ${isHighlighted ? 'border-orange-500 scale-125' : 'border-slate-100 dark:border-slate-800'}`}
+                className={`relative z-10 transition-transform duration-500 ease-out p-1 bg-white dark:bg-slate-900 rounded-full shadow-md border ${isHighlighted ? 'border-blue-500 scale-125' : 'border-slate-100 dark:border-slate-800'}`}
                 style={{ transform: `rotate(${angle}deg)` }}
             >
                 <img
