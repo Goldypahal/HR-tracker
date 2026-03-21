@@ -1,0 +1,43 @@
+cat > .gitignore << 'EOF'
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment secrets - NEVER push these
+.env
+.env.local
+.env.production
+**/.env
+
+# Database files
+*.sqlite
+*.sqlite3
+server/hr_database.sqlite
+
+# Build outputs
+dist/
+build/
+.next/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Docker volumes
+mosquitto/data/
+mosquitto/log/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flutter
+flutter_app/.dart_tool/
+flutter_app/build/
+EOF
