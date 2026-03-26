@@ -5,9 +5,18 @@
         "moduleResolution": "Node",
         "esModuleInterop": true,
         "skipLibCheck": true,
-        "outDir": "dist"
+        "outDir": "dist",
+        "strict": false
     },
     "include": [
         "src"
+    ],
+    "exclude": [
+        "node_modules",
+        "dist",
+        "src/index_old.ts",
+        "src/utils/bulk_import.ts",
+        "src/utils/init_schema.ts",
+        "src/utils/test_all_pdfs.ts"
     ]
 }

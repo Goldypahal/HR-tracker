@@ -72,7 +72,8 @@ router.post('/', adminMiddleware, async (req: AuthRequest, res: Response) => {
 // DELETE Bus
 router.delete('/:id', adminMiddleware, async (req: AuthRequest, res: Response) => {
   try {
-    await dbService.deleteBus(req.params.id);
+    const busId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await dbService.deleteBus(busId);
     res.json({ success: true, message: 'Bus deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete bus' });
