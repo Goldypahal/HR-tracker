@@ -1,7 +1,7 @@
 import { Kafka } from 'kafkajs';
 import { Pool } from 'pg';
 import dotenv from 'dotenv';
-import { GpsUpdateSchema } from './schemas/gps-schema';
+import { GpsUpdateSchema } from '../schemas/gps-schema';
 
 dotenv.config();
 

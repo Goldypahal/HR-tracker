@@ -40,8 +40,10 @@ export const connectRedis = async (): Promise<void> => {
 };
 
 export const get = async (key: string): Promise<string | null> => {
-  if (!isConnected) return fallbackStore.get(key) || null;
-  return client.get(key).catch(() => fallbackStore.get(key) || null);
+  if (!isConnected) return fallbackStore.get(key) ?? null;
+  const result = await client.get(key).catch(() => null);
+  if (result === null || result === undefined) return fallbackStore.get(key) ?? null;
+  return typeof result === 'string' ? result : (result as any).toString();
 };
 
 export const set = async (
@@ -62,8 +64,17 @@ export const set = async (
 };
 
 export const hGetAll = async (key: string): Promise<Record<string, string>> => {
-  if (!isConnected) return {}; // Basic fallback
-  return client.hGetAll(key).catch(() => ({}));
+  if (!isConnected) return {};
+  try {
+    const result = await client.hGetAll(key);
+    const stringified: Record<string, string> = {};
+    for (const [k, v] of Object.entries(result)) {
+      stringified[k] = typeof v === 'string' ? v : (v as any).toString();
+    }
+    return stringified;
+  } catch {
+    return {};
+  }
 };
 
 export const del = async (key: string): Promise<void> => {
