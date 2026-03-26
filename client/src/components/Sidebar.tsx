@@ -48,9 +48,9 @@ const Sidebar = () => {
 
     const languages = [
         { code: 'en', name: 'English' },
-        { code: 'hi', name: 'हिन्दी' },
-        { code: 'es', name: 'Español' },
-        { code: 'fr', name: 'Français' }
+        { code: 'hi', name: 'à¤¹à¤¿à¤¨à¥à¤¦à¥€' },
+        { code: 'es', name: 'EspaÃ±ol' },
+        { code: 'fr', name: 'FranÃ§ais' }
     ];
 
     const preventMapInteraction = (e) => {
@@ -191,7 +191,7 @@ const Sidebar = () => {
     );
 };
 
-const NavItem = ({ icon, label, active, onClick, className = "" }) => (
+const NavItem = ({ icon, label, active, onClick, className = "" }: { icon: any, label: any, active?: boolean, onClick: any, className?: string }) => (
     <button
         onClick={onClick}
         className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 ${active

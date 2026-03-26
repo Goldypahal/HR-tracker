@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Bus,
     AlertCircle,
@@ -26,8 +27,13 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { API_BASE_URL } from '../api/config';
 import { socket } from '../api/socket';
+import { useT } from '../hooks/useT';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store';
 
 export default function AdminDashboard() {
+    const { t } = useT();
+    const { user } = useSelector((state: RootState) => state.auth);
     const [activeTab, setActiveTab] = useState<'schedules' | 'buses' | 'complaints' | 'system'>('schedules');
     const [schedules, setSchedules] = useState<any[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -58,10 +64,8 @@ export default function AdminDashboard() {
     useEffect(() => {
         fetchDashboardData();
 
-        // Listen for SOS
         socket.on('sos_alert_triggered', (data) => {
             setSosAlert(data);
-            // Auto dismiss after 30 seconds
             setTimeout(() => setSosAlert(null), 30000);
         });
 
@@ -76,7 +80,7 @@ export default function AdminDashboard() {
             if (activeTab === 'schedules') {
                 const res = await fetch(`${API_BASE_URL}/api/schedule`);
                 const data = await res.json();
-                setSchedules(data.slice(0, 100)); // Increased limit for admin
+                setSchedules(data.slice(0, 100)); 
                 setStats(prev => ({ ...prev, totalSchedules: data.length }));
             } else if (activeTab === 'complaints') {
                 const res = await fetch(`${API_BASE_URL}/api/complaints`);
@@ -89,7 +93,6 @@ export default function AdminDashboard() {
                 setBuses(data);
             }
 
-            // Global stats
             const busesRes = await fetch(`${API_BASE_URL}/api/buses`);
             const buses = await busesRes.json();
             setStats(prev => ({ ...prev, activeBuses: buses.length }));
@@ -139,7 +142,7 @@ export default function AdminDashboard() {
         try {
             const url = editingItem
                 ? `${API_BASE_URL}/api/admin/schedule/${editingItem.id}`
-                : `${API_BASE_URL}/api/schedule`; // Note: Your existing server might not support direct POST to /api/schedule for new items yet without a specific endpoint, let's assume it does or we'll need to add it.
+                : `${API_BASE_URL}/api/schedule`; 
 
             const method = editingItem ? 'PATCH' : 'POST';
 
@@ -245,6 +248,23 @@ export default function AdminDashboard() {
         { id: 'system', label: 'System Control', icon: Settings },
     ];
 
+    const navigate = useNavigate();
+
+    if (!user?.isAdmin) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-white dark:bg-slate-950 p-6">
+                <div className="max-w-md w-full text-center space-y-6">
+                    <div className="w-24 h-24 bg-red-500/10 rounded-full flex items-center justify-center mx-auto text-red-500">
+                        <ShieldAlert size={48} />
+                    </div>
+                    <h1 className="text-3xl font-black text-slate-900 dark:text-white uppercase tracking-tight">Access Denied</h1>
+                    <p className="text-slate-500 font-bold leading-relaxed">You do not have administrative privileges to access this vault. All unauthorized attempts are logged.</p>
+                    <button onClick={() => navigate('/admin-login')} className="w-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 py-4 rounded-2xl font-black text-sm uppercase tracking-widest transition-all hover:scale-[1.02]">Sign In as Admin</button>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col md:flex-row relative">
             {/* Global Emergency SOS Banner */}
@@ -254,7 +274,7 @@ export default function AdminDashboard() {
                         initial={{ opacity: 0, y: -50 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -50 }}
-                        className="absolute top-0 left-0 right-0 z-[100] bg-red-600 border-b-4 border-red-800 p-4 flex items-center justify-between shadow-2xl"
+                        className="fixed top-0 left-0 right-0 z-[100] bg-red-600 border-b-4 border-red-800 p-4 flex items-center justify-between shadow-2xl"
                     >
                         <div className="flex items-center gap-4">
                             <div className="bg-red-800 p-3 rounded-full animate-pulse">
@@ -282,7 +302,7 @@ export default function AdminDashboard() {
                         <Shield size={20} className="text-white" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-black text-slate-900 dark:text-white leading-tight">Admin Vault</h2>
+                        <h2 className="text-lg font-black text-slate-900 dark:text-white leading-tight">{t('admin')} Vault</h2>
                         <span className="text-[10px] font-black text-primary uppercase tracking-widest">Master Panel v2.1</span>
                     </div>
                 </div>
@@ -373,14 +393,14 @@ export default function AdminDashboard() {
                                             });
                                             setShowModal(true);
                                         }}
-                                        className="bg-primary hover:bg-primary-hover text-white px-6 py-4 rounded-2xl flex items-center gap-3 text-xs font-black shadow-lg shadow-primary/20 transition-all"
+                                        className="bg-primary hover:bg-primary-hover text-white px-6 py-4 rounded-2xl flex items-center gap-3 text-xs font-black shadow-lg shadow-primary/20 transition-all font-bold"
                                     >
                                         <Plus size={18} strokeWidth={3} />
                                         ADD NEW ROUTE
                                     </button>
                                 </div>
 
-                                <div className="overflow-x-auto">
+                                <div className="overflow-x-auto font-bold">
                                     <table className="w-full text-left">
                                         <thead>
                                             <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-50 dark:border-slate-800">
@@ -470,7 +490,7 @@ export default function AdminDashboard() {
                                     <h4 className="text-xl font-black text-slate-900 dark:text-white">Active Reports</h4>
                                     <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Review passenger submissions</p>
                                 </div>
-                                <div className="overflow-x-auto">
+                                <div className="overflow-x-auto font-bold">
                                     <table className="w-full text-left">
                                         <thead>
                                             <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-50 dark:border-slate-800">
@@ -517,7 +537,7 @@ export default function AdminDashboard() {
                                                             )}
                                                             <button
                                                                 onClick={() => deleteComplaint(item.id)}
-                                                                className="p-3 bg-red-50 dark:bg-red-500/10 text-red-500 rounded-xl hover:bg-red-100 transition-all"
+                                                                className="p-3 bg-red-50 dark:bg-red-500/10 text-red-500 rounded-xl hover:bg-red-100 transition-all font-bold"
                                                                 title="Delete Complaint"
                                                             >
                                                                 <Trash2 size={14} />
@@ -526,11 +546,6 @@ export default function AdminDashboard() {
                                                     </td>
                                                 </tr>
                                             ))}
-                                            {complaints.length === 0 && (
-                                                <tr>
-                                                    <td colSpan={4} className="px-8 py-12 text-center text-slate-400 font-bold">No reports found matching your criteria.</td>
-                                                </tr>
-                                            )}
                                         </tbody>
                                     </table>
                                 </div>
@@ -548,7 +563,7 @@ export default function AdminDashboard() {
                                     <h4 className="text-xl font-black text-slate-900 dark:text-white">Hardware Registry</h4>
                                     <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Control active GPS units across the fleet</p>
                                 </div>
-                                <div className="overflow-x-auto">
+                                <div className="overflow-x-auto font-bold">
                                     <table className="w-full text-left">
                                         <thead>
                                             <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-50 dark:border-slate-800">
@@ -564,7 +579,7 @@ export default function AdminDashboard() {
                                                 (b.busNo || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                                                 (b.gpsId || '').toLowerCase().includes(searchTerm.toLowerCase())
                                             ).map((item) => (
-                                                <tr key={item.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-all">
+                                                <tr key={item.id} className="group hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-all font-bold">
                                                     <td className="px-8 py-6">
                                                         <span className="font-bold text-slate-900 dark:text-white text-sm">{item.busNo}</span>
                                                     </td>
@@ -588,11 +603,6 @@ export default function AdminDashboard() {
                                                     </td>
                                                 </tr>
                                             ))}
-                                            {buses.length === 0 && (
-                                                <tr>
-                                                    <td colSpan={5} className="px-8 py-12 text-center text-slate-400 font-bold">No hardware units found in the registry.</td>
-                                                </tr>
-                                            )}
                                         </tbody>
                                     </table>
                                 </div>
@@ -691,14 +701,14 @@ export default function AdminDashboard() {
                             className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-[40px] shadow-2xl relative z-10 overflow-hidden border border-slate-100 dark:border-slate-800"
                         >
                             <div className="p-8 border-b border-slate-50 dark:border-slate-800 flex items-center justify-between bg-primary">
-                                <h5 className="text-xl font-black text-white">{editingItem ? 'EDIT REGISTRY' : 'NEW REGISTRY'}</h5>
+                                <h5 className="text-xl font-black text-white uppercase">{editingItem ? 'Edit Registry' : 'New Registry'}</h5>
                                 <button onClick={() => setShowModal(false)} className="p-2 text-white/50 hover:text-white transition-colors">
                                     <X size={24} />
                                 </button>
                             </div>
 
                             <form onSubmit={handleSave} className="p-10 space-y-6">
-                                <div className="grid grid-cols-2 gap-6">
+                                <div className="grid grid-cols-2 gap-6 font-bold">
                                     <div className="col-span-1">
                                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Transit Source</label>
                                         <input
@@ -751,7 +761,6 @@ export default function AdminDashboard() {
                                             <option>KTC TRANSIT</option>
                                         </select>
                                     </div>
-                                    {/* NEW ADDITIONS */}
                                     <div className="col-span-1">
                                         <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Bus Number</label>
                                         <input
@@ -798,7 +807,7 @@ function StatsCard({ label, value, icon: Icon, subValue }: any) {
                 <span className="text-[10px] font-black text-primary bg-primary/5 dark:bg-primary/20 px-3 py-1.5 rounded-xl uppercase tracking-widest">{subValue}</span>
             </div>
             <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">{label}</h5>
-            <p className="text-4xl font-black text-slate-900 dark:text-white leading-none">{value}</p>
+            <p className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{value}</p>
         </div>
     );
 }
@@ -806,20 +815,19 @@ function StatsCard({ label, value, icon: Icon, subValue }: any) {
 function SystemTool({ icon: Icon, title, desc, action, actionLabel, variant }: any) {
     return (
         <div className="bg-white dark:bg-slate-900 p-10 rounded-[48px] border border-slate-100 dark:border-slate-800 flex flex-col items-start shadow-sm group">
-            <div className={`p-5 rounded-3xl mb-6 ${variant === 'danger' ? 'bg-red-50 dark:bg-red-950/20 text-red-500' : variant === 'warning' ? 'bg-primary/5 dark:bg-primary/20 text-primary' : 'bg-slate-50 dark:bg-slate-800 text-slate-400'}`}>
+            <div className={`p-5 rounded-3xl mb-6 ${variant === 'danger' ? 'bg-red-500/5 dark:bg-red-500/20 text-red-500' : 'bg-primary/5 dark:bg-primary/20 text-primary'}`}>
                 <Icon size={32} />
             </div>
             <h4 className="text-xl font-black text-slate-900 dark:text-white mb-2">{title}</h4>
             <p className="text-sm font-medium text-slate-400 leading-relaxed mb-8 flex-1">{desc}</p>
             <button
                 onClick={action}
-                className={`w-full py-5 rounded-3xl font-black text-xs tracking-[0.2em] transition-all flex items-center justify-center gap-3 active:scale-[0.98] ${variant === 'danger'
-                    ? 'bg-red-600 text-white shadow-xl shadow-red-500/20 hover:bg-red-700'
-                    : 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-xl shadow-slate-900/20 hover:scale-[1.02]'
+                className={`w-full py-5 rounded-3xl font-black text-xs tracking-[0.2em] transition-all flex items-center justify-center gap-3 shadow-xl ${variant === 'danger'
+                        ? 'bg-red-600 text-white shadow-red-500/20 hover:bg-red-700'
+                        : 'bg-primary text-white shadow-primary/20 hover:scale-[1.02] active:scale-[0.98]'
                     }`}
             >
                 {actionLabel}
-                <ChevronRight size={18} strokeWidth={3} />
             </button>
         </div>
     );

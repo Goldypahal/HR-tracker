@@ -389,3 +389,43 @@
 1774081652: mosquitto version 2.0.22 running
 1774081654: New connection from 172.19.0.4:56920 on port 1883.
 1774081654: New client connected from 172.19.0.4:56920 as mqttjs_58cefaa2 (p2, c1, k60).
+1774083452: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774085253: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774087054: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774089274: Client mqttjs_58cefaa2 closed its connection.
+1774089277: New connection from 172.19.0.2:43052 on port 1883.
+1774089277: New client connected from 172.19.0.2:43052 as mqttjs_5b62f1bb (p2, c1, k60).
+1774089712: Client mqttjs_5b62f1bb closed its connection.
+1774089839: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774091640: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774095461: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774097262: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774099063: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774100864: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774102665: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774108774: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774111303: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774113237: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774115096: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774116897: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774118697: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774151022: mosquitto version 2.0.22 starting
+1774151022: Config loaded from /mosquitto/config/mosquitto.conf.
+1774151022: Opening ipv4 listen socket on port 1883.
+1774151022: Opening ipv6 listen socket on port 1883.
+1774151022: mosquitto version 2.0.22 running
+1774152822: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774154623: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774156424: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774157651: mosquitto version 2.0.22 terminating
+1774157651: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774279942: mosquitto version 2.0.22 starting
+1774279942: Config loaded from /mosquitto/config/mosquitto.conf.
+1774279942: Opening ipv4 listen socket on port 1883.
+1774279942: Opening ipv6 listen socket on port 1883.
+1774279942: mosquitto version 2.0.22 running
+1774281751: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774283560: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774285370: Saving in-memory database to /mosquitto/data//mosquitto.db.
+1774286493: mosquitto version 2.0.22 terminating
+1774286493: Saving in-memory database to /mosquitto/data//mosquitto.db.

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -100,7 +100,7 @@ const LoginModal = ({ isOpen, onClose }) => {
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                         className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600 transition-all bg-white text-gray-900 placeholder:text-gray-400"
-                                        placeholder="••••••••"
+                                        placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                                     />
                                 </div>
 

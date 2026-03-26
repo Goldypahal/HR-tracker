@@ -4,7 +4,10 @@ const config: CapacitorConfig = {
   appId: 'com.example.hrbus',
   appName: 'HR Bus Tracker',
   webDir: 'dist',
-  bundledWebRuntime: false
+  bundledWebRuntime: false,
+  server: {
+    androidScheme: 'http'
+  }
 };
 
 export default config;

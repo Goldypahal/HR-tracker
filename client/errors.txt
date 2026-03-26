@@ -1,0 +1,14 @@
+src/components/MapView.tsx(14,27): error TS2339: Property 'setUserLocation' does not exist on type 'MapStateContextType'.
+src/components/RoutePlanner.tsx(127,23): error TS2345: Argument of type '{ lat: number; lng: number; type: string; price: number; routePath: any[]; route: string; currentNextStop: string; isSimulated: boolean; number: string; departure: string; }[]' is not assignable to parameter of type 'BusData[]'.
+  Type '{ lat: number; lng: number; type: string; price: number; routePath: any[]; route: string; currentNextStop: string; isSimulated: boolean; number: string; departure: string; }' is not assignable to type 'BusData'.
+    Types of property 'type' are incompatible.
+      Type 'string' is not assignable to type '"AC" | "NON-AC"'.
+src/components/SearchBar.tsx(8,17): error TS2554: Expected 1 arguments, but got 0.
+src/components/SearchBar.tsx(20,45): error TS2339: Property 'contains' does not exist on type 'unknown'.
+src/components/SearchBar.tsx(37,64): error TS2322: Type 'RefObject<unknown>' is not assignable to type 'Ref<HTMLDivElement>'.
+  Type 'RefObject<unknown>' is not assignable to type 'RefObject<HTMLDivElement>'.
+    Type '{}' is missing the following properties from type 'HTMLDivElement': align, addEventListener, removeEventListener, accessKey, and 315 more.
+src/components/Sidebar.tsx(21,33): error TS2339: Property 'deleteAccount' does not exist on type '{ user: any; role: any; loginUser: (data: any) => void; loginAdmin: (data: any) => void; logout: () => void; }'.
+src/components/Sidebar.tsx(107,30): error TS2741: Property 'active' is missing in type '{ icon: Element; label: any; onClick: () => void; }' but required in type '{ icon: any; label: any; active: any; onClick: any; className?: string; }'.
+src/components/Sidebar.tsx(133,30): error TS2741: Property 'active' is missing in type '{ icon: Element; label: any; className: string; onClick: () => void; }' but required in type '{ icon: any; label: any; active: any; onClick: any; className?: string; }'.
+src/components/Sidebar.tsx(139,30): error TS2741: Property 'active' is missing in type '{ icon: Element; label: any; onClick: () => Promise<void>; }' but required in type '{ icon: any; label: any; active: any; onClick: any; className?: string; }'.

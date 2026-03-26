@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, Share2, CheckCircle2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
@@ -78,7 +78,7 @@ export default function TicketViewScreen() {
                         </div>
                         <div>
                             <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mb-1">Fare Amount</p>
-                            <p className="font-bold text-primary">₹{ticket.fare_amount}</p>
+                            <p className="font-bold text-primary">â‚¹{ticket.fare_amount}</p>
                         </div>
                     </div>
 

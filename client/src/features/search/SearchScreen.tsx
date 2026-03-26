@@ -3,9 +3,9 @@ import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../../api/config';
-import { useTranslation } from '../../context/LanguageContext';
+import { useT } from '../../hooks/useT';
 
-export function SearchScreen() {
+export default function SearchScreen() {
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
     const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -13,8 +13,7 @@ export function SearchScreen() {
     const [history, setHistory] = useState<string[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const navigate = useNavigate();
-    // @ts-ignore
-    const { t } = useTranslation();
+    const { t } = useT();
 
     useEffect(() => {
         const saved = localStorage.getItem('search_history');
@@ -27,7 +26,7 @@ export function SearchScreen() {
             return;
         }
         try {
-            const response = await fetch(`${API_BASE_URL}/api/depots`);
+            const response = await fetch(`${API_BASE_URL}/api/schedule/depots`);
             const data = await response.json() as string[];
             const uniqueData = Array.from(new Set(data.map((d: string) => d.toUpperCase())));
             const filtered = uniqueData.filter((d: string) => d.includes(query.toUpperCase())).slice(0, 5);
@@ -42,19 +41,16 @@ export function SearchScreen() {
         setIsSearching(true);
 
         try {
-            // First hit our new Route Planner API
-            const res = await fetch(`${API_BASE_URL}/api/route-planner?source=${from}&destination=${to}`);
+            const res = await fetch(`${API_BASE_URL}/api/routes/planner?source=${from}&destination=${to}`);
             const data = await res.json();
 
             const newHistory = Array.from(new Set([`${from} → ${to}`, ...history])).slice(0, 3);
             setHistory(newHistory);
             localStorage.setItem('search_history', JSON.stringify(newHistory));
 
-            // Pass the planned route data to the Tracking/Booking screens
             navigate('/tracking', { state: { route: { from, to, plannedRoutes: data } } });
         } catch (err) {
             console.error("Route planning failed", err);
-            // Fallback to legacy tracking entry
             navigate('/tracking', { state: { route: { from, to } } });
         } finally {
             setIsSearching(false);
@@ -91,7 +87,7 @@ export function SearchScreen() {
                                 </div>
                                 <input
                                     className="flex-1 bg-slate-50 dark:bg-slate-800 py-4 px-6 rounded-2xl text-slate-800 dark:text-white font-bold placeholder:text-slate-300 outline-none border border-transparent focus:border-primary/10 dark:focus:border-primary/90 focus:bg-white dark:focus:bg-slate-900 transition-all"
-                                    placeholder="Source Station"
+                                    placeholder={t('from')}
                                     value={from}
                                     onChange={(e) => {
                                         setFrom(e.target.value);
@@ -100,6 +96,29 @@ export function SearchScreen() {
                                     }}
                                 />
                             </div>
+                            {/* Suggestions for From */}
+                            {activeInput === 'from' && suggestions.length > 0 && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="absolute left-10 right-0 mt-2 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl z-50 border border-slate-50 dark:border-slate-800 overflow-hidden"
+                                >
+                                    {suggestions.map(s => (
+                                        <button
+                                            key={s}
+                                            onClick={() => {
+                                                setFrom(s);
+                                                setSuggestions([]);
+                                                setActiveInput(null);
+                                            }}
+                                            className="w-full text-left px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 group transition-colors"
+                                        >
+                                            <MapPin size={16} className="text-slate-300 group-hover:text-primary" />
+                                            <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{s}</span>
+                                        </button>
+                                    ))}
+                                </motion.div>
+                            )}
                         </div>
 
                         <div className="relative">
@@ -110,7 +129,7 @@ export function SearchScreen() {
                                 </div>
                                 <input
                                     className="flex-1 bg-slate-50 dark:bg-slate-800 py-4 px-6 rounded-2xl text-slate-800 dark:text-white font-bold placeholder:text-slate-300 outline-none border border-transparent focus:border-primary/20 dark:focus:border-primary/30 focus:bg-white dark:focus:bg-slate-900 transition-all"
-                                    placeholder="Drop Point"
+                                    placeholder={t('to')}
                                     value={to}
                                     onChange={(e) => {
                                         setTo(e.target.value);
@@ -119,31 +138,30 @@ export function SearchScreen() {
                                     }}
                                 />
                             </div>
+                            {/* Suggestions for To */}
+                            {activeInput === 'to' && suggestions.length > 0 && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    className="absolute left-10 right-0 mt-2 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl z-50 border border-slate-50 dark:border-slate-800 overflow-hidden"
+                                >
+                                    {suggestions.map(s => (
+                                        <button
+                                            key={s}
+                                            onClick={() => {
+                                                setTo(s);
+                                                setSuggestions([]);
+                                                setActiveInput(null);
+                                            }}
+                                            className="w-full text-left px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 group transition-colors"
+                                        >
+                                            <MapPin size={16} className="text-slate-300 group-hover:text-primary" />
+                                            <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{s}</span>
+                                        </button>
+                                    ))}
+                                </motion.div>
+                            )}
                         </div>
-
-                        {/* Suggestions Layer */}
-                        {suggestions.length > 0 && activeInput && (
-                            <motion.div
-                                initial={{ opacity: 0, y: -10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="absolute left-10 right-0 mt-2 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl z-50 border border-slate-50 dark:border-slate-800 overflow-hidden"
-                            >
-                                {suggestions.map(s => (
-                                    <button
-                                        key={s}
-                                        onClick={() => {
-                                            if (activeInput === 'from') setFrom(s);
-                                            else setTo(s);
-                                            setSuggestions([]);
-                                        }}
-                                        className="w-full text-left px-6 py-4 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-3 group transition-colors"
-                                    >
-                                        <MapPin size={16} className="text-slate-300 group-hover:text-primary" />
-                                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{s}</span>
-                                    </button>
-                                ))}
-                            </motion.div>
-                        )}
                     </div>
 
                     <button
@@ -152,7 +170,7 @@ export function SearchScreen() {
                         className="w-full mt-10 py-5 rounded-2xl bg-primary text-white font-bold flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-lg shadow-primary/10 hover:bg-primary-hover disabled:opacity-70"
                     >
                         <Search size={20} strokeWidth={3} className={isSearching ? 'animate-spin' : ''} />
-                        {isSearching ? 'Planning Route...' : t('find_my_bus')}
+                        {isSearching ? t('searching') : t('searchBuses')}
                     </button>
                 </div>
 

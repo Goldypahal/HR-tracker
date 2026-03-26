@@ -1,4 +1,15 @@
 export const initializeDB = `
+CREATE TABLE IF NOT EXISTS users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    phone VARCHAR(15) UNIQUE NOT NULL,
+    name VARCHAR(100),
+    email VARCHAR(255),
+    is_admin BOOLEAN DEFAULT FALSE,
+    employee_id VARCHAR(50),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS buses (
     id TEXT PRIMARY KEY,
     busNo TEXT NOT NULL,
@@ -9,6 +20,7 @@ CREATE TABLE IF NOT EXISTS buses (
     departureTime TEXT NOT NULL,
     depot TEXT,
     status TEXT DEFAULT 'Stopped',
+    service_type TEXT DEFAULT 'Ordinary',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -100,8 +112,22 @@ CREATE TABLE IF NOT EXISTS bus_location_history (
 );
 
 -- Convert to hypertable (if timescale extension exists)
-SELECT create_hypertable('bus_location_history', 'time', if_not_exists => TRUE);
+DO $$ 
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
+        IF NOT EXISTS (SELECT 1 FROM _timescaledb_catalog.hypertable WHERE table_name = 'bus_location_history') THEN
+            PERFORM create_hypertable('bus_location_history', 'time');
+        END IF;
+    END IF;
+EXCEPTION
+    WHEN OTHERS THEN
+        RAISE NOTICE 'TimescaleDB hypertable setup skipped: %', SQLERRM;
+END $$;
 
 -- Create index for faster lookups by bus and time
 CREATE INDEX IF NOT EXISTS idx_bus_time ON bus_location_history (bus_id, time DESC);
+
+-- Speed up schedule searches
+CREATE INDEX IF NOT EXISTS idx_schedule_source ON bus_schedule (source);
+CREATE INDEX IF NOT EXISTS idx_schedule_destination ON bus_schedule (destination);
 `;

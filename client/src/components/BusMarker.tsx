@@ -35,16 +35,20 @@ interface BusMarkerProps {
 const BusMarker = ({ bus, onClick, isHighlighted }: BusMarkerProps) => {
     // Force a read of bus if TS is not detecting it
     if (!bus) return null;
-    const { latitude, longitude, speed = 0, bearing = 0, status = 'active' } = bus;
+    // Extract position directly from the position property if available (from MapStateContext)
+    // or from latitude/longitude (standard/legacy)
+    const lat = bus.position?.[0] ?? bus.latitude;
+    const lng = bus.position?.[1] ?? bus.longitude;
+    const { speed = 0, bearing = 0, status = 'active' } = bus;
 
-    const [pos, setPos] = useState<[number, number]>([latitude, longitude]);
+    const [pos, setPos] = useState<[number, number]>([lat, lng]);
     const [angle, setAngle] = useState(bearing);
 
     const animRef = useRef<number | null>(null);
 
     useEffect(() => {
         const start = pos;
-        const target: [number, number] = [latitude, longitude];
+        const target: [number, number] = [lat, lng];
         const dist = distanceMeters(start, target);
 
         if (animRef.current) cancelAnimationFrame(animRef.current);
@@ -80,7 +84,7 @@ const BusMarker = ({ bus, onClick, isHighlighted }: BusMarkerProps) => {
         return () => {
             if (animRef.current) cancelAnimationFrame(animRef.current);
         };
-    }, [latitude, longitude, speed, bearing, status]);
+    }, [lat, lng, speed, bearing, status]);
 
     const iconMarkup = useMemo(() => renderToStaticMarkup(
         <div className="w-[80px] h-[80px] relative flex items-center justify-center">
@@ -94,16 +98,46 @@ const BusMarker = ({ bus, onClick, isHighlighted }: BusMarkerProps) => {
                 <div className={`absolute inset-0 rounded-full animate-ping opacity-20 scale-110 ${isHighlighted ? 'bg-blue-400' : 'bg-blue-500/40'}`} />
             )}
 
-            {/* 3D Bus Image with Rotation */}
+            {/* Custom Styled SVG Bus Marker */}
             <div
-                className={`relative z-10 transition-transform duration-500 ease-out p-1 bg-white dark:bg-slate-900 rounded-full shadow-md border ${isHighlighted ? 'border-blue-500 scale-125' : 'border-slate-100 dark:border-slate-800'}`}
+                className={`relative z-10 transition-transform duration-500 ease-out flex flex-col items-center gap-1 p-1`}
                 style={{ transform: `rotate(${angle}deg)` }}
             >
-                <img
-                    src={busIcon}
-                    alt="Bus"
-                    className="w-12 h-12 object-contain"
-                />
+                <svg width="40" height="30" viewBox="0 0 40 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    {/* Main Body */}
+                    <rect x="2" y="4" width="36" height="20" rx="4" fill={bus.type?.includes('AC') ? '#0056b3' : '#2e7d32'} stroke="white" strokeWidth="1" />
+                    
+                    {/* Top Section */}
+                    <rect x="4" y="2" width="32" height="4" rx="2" fill={bus.type?.includes('AC') ? '#004085' : '#1b5e20'} />
+                    
+                    {/* Windows */}
+                    <rect x="5" y="7" width="8" height="6" rx="1" fill="white" opacity="0.6" />
+                    <rect x="14" y="7" width="12" height="6" rx="1" fill="white" opacity="0.6" />
+                    <rect x="27" y="7" width="8" height="6" rx="1" fill="white" opacity="0.6" />
+                    
+                    <rect x="5" y="14" width="8" height="6" rx="1" fill="white" opacity="0.4" />
+                    <rect x="14" y="14" width="12" height="6" rx="1" fill="white" opacity="0.4" />
+                    <rect x="27" y="14" width="8" height="6" rx="1" fill="white" opacity="0.4" />
+
+                    {/* AC Text on top if applicable */}
+                    {bus.type?.includes('AC') && (
+                        <text x="20" y="5" textAnchor="middle" fill="white" fontSize="3" fontWeight="bold" fontFamily="sans-serif">AC</text>
+                    )}
+
+                    {/* Wheels */}
+                    <circle cx="10" cy="24" r="3" fill="#333" stroke="white" strokeWidth="1" />
+                    <circle cx="30" cy="24" r="3" fill="#333" stroke="white" strokeWidth="1" />
+                    <circle cx="10" cy="24" r="1.5" fill="#666" />
+                    <circle cx="30" cy="24" r="1.5" fill="#666" />
+                </svg>
+
+                {/* Badge Label */}
+                <div 
+                    className={`px-1.5 py-0.5 rounded-full text-[6px] font-black text-white uppercase tracking-tighter shadow-sm border border-white/20`}
+                    style={{ backgroundColor: bus.type?.includes('AC') ? '#0062cc' : '#388e3c' }}
+                >
+                    {bus.type?.includes('AC') ? 'HR AC' : 'HR Ord'}
+                </div>
             </div>
         </div>
     ), [status, angle, isHighlighted]);
