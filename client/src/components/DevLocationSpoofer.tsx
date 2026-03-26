@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { useMapState } from '../context/MapContext';
 // @ts-ignore
 import { CITY_COORDS } from '../constants/data';

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { MapPin, Navigation, Search, Bus, Clock } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HARYANA_LOCATIONS, BUS_ROUTES_DB, CITY_COORDS } from '../constants/data';
@@ -117,7 +117,7 @@ const RoutePlanner = ({ locations = HARYANA_LOCATIONS, routesDB = BUS_ROUTES_DB 
                 ...b,
                 lat,
                 lng,
-                type: isAc ? 'AC' : 'NON-AC',
+                type: (isAc ? 'AC' : 'NON-AC') as "AC" | "NON-AC",
                 price: isAc ? Math.floor(basePrice * 1.2) : basePrice,
                 routePath: pathCoords
             };

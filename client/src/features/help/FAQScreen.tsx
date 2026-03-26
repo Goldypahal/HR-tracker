@@ -1,9 +1,11 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { HelpCircle, Search, ChevronDown, Plus, Trash2, Edit2, Send, MessageCircle, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import { fetchWithTimeout } from '../../api/utils';
-import { useAuth } from '../../context/AuthContext';
 import { API_BASE_URL } from '../../api/config';
+import type { RootState } from '../../store';
+import { useT } from '../../hooks/useT';
 
 interface FAQ {
     id: number;
@@ -13,7 +15,8 @@ interface FAQ {
 }
 
 export default function FAQScreen() {
-    const { role, user } = useAuth();
+    const { user } = useSelector((state: RootState) => state.auth);
+    const { t } = useT();
     const [searchQuery, setSearchQuery] = useState('');
     const [expandedIds, setExpandedIds] = useState<number[]>([]);
     const [showAddModal, setShowAddModal] = useState(false);
@@ -105,7 +108,7 @@ export default function FAQScreen() {
         <div className="min-h-screen bg-white dark:bg-slate-950 px-6 py-8 pb-32">
             <div className="flex items-center justify-between mb-8">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">F&Q</h1>
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('faq')}</h1>
                     <p className="text-sm text-gray-500">Community Q&A</p>
                 </div>
                 <div className="w-12 h-12 bg-[#2196F3]/10 rounded-2xl flex items-center justify-center text-[#2196F3]">
@@ -121,17 +124,17 @@ export default function FAQScreen() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search for answers..."
-                    className="w-full pl-12 pr-4 py-4 glass-card rounded-2xl outline-none focus:ring-2 focus:ring-[#2196F3] dark:text-white transition-all"
+                    className="w-full pl-12 pr-4 py-4 bg-gray-50 dark:bg-slate-900 rounded-2xl outline-none focus:ring-2 focus:ring-[#2196F3] dark:text-white transition-all shadow-sm border border-gray-100 dark:border-white/5"
                 />
             </div>
 
             {/* FAQ List */}
             {isLoading ? (
-                <div className="text-center py-20 text-gray-500">Loading FAQs...</div>
+                <div className="text-center py-20 text-gray-500">{t('loading')}</div>
             ) : (
                 <div className="space-y-4">
                     {filteredFaqs.map(faq => (
-                        <div key={faq.id} className="glass-card rounded-3xl overflow-hidden shadow-sm">
+                        <div key={faq.id} className="bg-white dark:bg-slate-900 border border-gray-100 dark:border-white/5 rounded-3xl overflow-hidden shadow-sm">
                             <button
                                 onClick={() => toggleExpand(faq.id)}
                                 className="w-full px-6 py-5 flex items-center justify-between text-left group transition-colors"
@@ -155,7 +158,6 @@ export default function FAQScreen() {
                                         <div className="px-6 pb-6 border-t border-gray-50 dark:border-white/5 pt-4">
                                             <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">{faq.answer}</p>
 
-                                            {/* Replies Section */}
                                             <div className="mt-6 space-y-4">
                                                 <div className="flex items-center gap-2 text-xs font-bold text-[#2196F3] uppercase tracking-wider">
                                                     <MessageCircle size={14} />
@@ -189,7 +191,7 @@ export default function FAQScreen() {
                                                 </div>
                                             </div>
 
-                                            {role === 'admin' && (
+                                            {user && (user as any).role === 'admin' && (
                                                 <div className="mt-6 pt-4 border-t border-gray-100 dark:border-white/5 flex justify-end gap-3">
                                                     <button className="p-2 text-gray-400 hover:text-[#2196F3] transition-colors">
                                                         <Edit2 size={16} />
@@ -211,7 +213,6 @@ export default function FAQScreen() {
                 </div>
             )}
 
-            {/* Add Modal */}
             <AnimatePresence>
                 {showAddModal && (
                     <div className="fixed inset-0 z-[60] flex items-center justify-center px-6">
@@ -258,9 +259,6 @@ export default function FAQScreen() {
                 )}
             </AnimatePresence>
 
-            {/* Add Fab - Visible to all for community Q&A, or restricted? 
-                User says 'add question button not active', so let's make it active for all.
-            */}
             <button
                 onClick={() => setShowAddModal(true)}
                 className="fixed bottom-28 right-6 w-14 h-14 bg-[#2196F3] text-white rounded-2xl shadow-xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-20 shadow-blue-500/30"

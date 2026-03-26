@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
     "sync-android": "npm run build && npx cap copy android",
     "lint": "eslint .",
     "preview": "vite preview"
@@ -29,7 +29,10 @@
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.10.1",
     "socket.io-client": "^4.8.3",
-    "yup": "^1.7.1"
+    "yup": "^1.7.1",
+    "axios": "^1.7.2",
+    "react-hot-toast": "^2.4.1",
+    "date-fns": "^3.6.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

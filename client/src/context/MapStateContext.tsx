@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useRef, useMemo, type ReactNode } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL, SOCKET_URL } from '../api/config';
 import { fetchWithTimeout } from '../api/utils';
@@ -15,7 +15,6 @@ export interface BusData {
     type?: 'AC' | 'NON-AC';
     nextStop?: string;
     eta?: string;
-    // Enhanced fields from DB
     busNo?: string;
     source?: string;
     destination?: string;
@@ -37,6 +36,8 @@ interface MapStateContextType {
     setActiveFilter: (filter: string | null) => void;
     routeFilter: { from: string; to: string } | null;
     setRouteFilter: (filter: { from: string; to: string } | null) => void;
+    setUserLocation: (loc: LatLngTuple | null) => void;
+    locationError: string | null;
 }
 
 const MapStateContext = createContext<MapStateContextType | undefined>(undefined);
@@ -53,90 +54,78 @@ interface MapStateProviderProps {
     children: ReactNode;
 }
 
-export const MapStateProvider = ({ children }: MapStateProviderProps) => {
+export function MapStateProvider({ children }: MapStateProviderProps): any {
     const [userLocation, setUserLocation] = useState<LatLngTuple | null>(null);
     const [buses, setBuses] = useState<BusData[]>([]);
     const [selectedBus, setSelectedBus] = useState<BusData | null>(null);
     const [isTracking, setIsTracking] = useState(false);
     const [socket, setSocket] = useState<Socket | null>(null);
+    const [locationError, setLocationError] = useState<string | null>(null);
 
-    // Registry to hold static data from DB (gpsId -> Bus Details)
+    // Registry to hold static data from DB
     const busRegistryRef = useRef<Record<string, any>>({});
-
-    // Filtering State
     const [activeFilter, setActiveFilter] = useState<string | null>(null);
     const [routeFilter, setRouteFilter] = useState<{ from: string; to: string } | null>(null);
 
-    // Derived state for UI
-    const filteredBuses = buses.filter(b => {
-        // Apply Route Filter if exists
-        if (routeFilter) {
-            const matchesSource = !routeFilter.from || (b.source && b.source.toLowerCase().includes(routeFilter.from.toLowerCase()));
-            const matchesDest = !routeFilter.to || (b.destination && b.destination.toLowerCase().includes(routeFilter.to.toLowerCase()));
-            if (!matchesSource || !matchesDest) return false;
-        }
+    // Derived state for UI - Memoized to prevent recalculation on every render
+    const filteredBuses = useMemo(() => {
+        return buses.filter(b => {
+            if (routeFilter) {
+                const matchesSource = !routeFilter.from || (b.source && b.source.toLowerCase().includes(routeFilter.from.toLowerCase()));
+                const matchesDest = !routeFilter.to || (b.destination && b.destination.toLowerCase().includes(routeFilter.to.toLowerCase()));
+                if (!matchesSource || !matchesDest) return false;
+            }
 
-        // Apply string search filter
-        if (activeFilter) {
-            const search = activeFilter.toLowerCase();
-            return (
-                b.routeId.toLowerCase().includes(search) ||
-                b.id.toLowerCase().includes(search) ||
-                (b.busNo && b.busNo.toLowerCase().includes(search)) ||
-                (b.source && b.source.toLowerCase().includes(search)) ||
-                (b.destination && b.destination.toLowerCase().includes(search))
-            );
-        }
+            if (activeFilter) {
+                const search = activeFilter.toLowerCase();
+                return (
+                    b.routeId.toLowerCase().includes(search) ||
+                    b.id.toLowerCase().includes(search) ||
+                    (b.busNo && b.busNo.toLowerCase().includes(search)) ||
+                    (b.source && b.source.toLowerCase().includes(search)) ||
+                    (b.destination && b.destination.toLowerCase().includes(search))
+                );
+            }
+            return true;
+        });
+    }, [buses, activeFilter, routeFilter]);
 
-        return true;
-    });
-
-    // 0. Fetch Static Data
+    // 0. Combined Initial Setup (Fetch Registry + Socket)
     useEffect(() => {
+        let isActive = true;
+        
         const fetchRegistry = async () => {
             try {
-                const response = await fetchWithTimeout(`${API_BASE_URL}/api/buses`, { timeout: 3000 });
+                const response = await fetchWithTimeout(`${API_BASE_URL}/api/buses`, { timeout: 10000 });
                 if (!response.ok) throw new Error('Failed to fetch buses');
                 const data = await response.json();
-
                 const registry: Record<string, any> = {};
-                data.forEach((b: any) => {
-                    // Index by gpsId (which correlates to socket data.id)
-                    if (b.gpsId) {
-                        registry[b.gpsId] = b;
-                    }
-                });
-                busRegistryRef.current = registry;
-                console.log('Bus Registry Loaded:', Object.keys(registry).length, 'buses');
+                data.forEach((b: any) => { if (b.gpsId) registry[b.gpsId] = b; });
+                if (isActive) {
+                    busRegistryRef.current = registry;
+                    console.log('[MapState] Bus Registry Loaded:', Object.keys(registry).length);
+                }
             } catch (err) {
-                console.error('Error loading bus registry:', err);
+                if (isActive) console.error('[MapState] Error loading registry:', err);
             }
         };
 
-        fetchRegistry();
-    }, []);
-
-    // 1. Initialize Socket
-    useEffect(() => {
-        // Determine socket URL from centralized config
-        const socketUrl = SOCKET_URL;
-        const newSocket = io(socketUrl, {
-            timeout: 5000,
-            reconnectionAttempts: 5
+        const newSocket = io(SOCKET_URL, {
+            timeout: 10000,
+            reconnectionAttempts: 3,
+            transports: ['websocket']
         });
 
         newSocket.on('connect', () => {
-            console.log('Connected to socket server');
+            if (!isActive) return;
+            console.warn('[MapState] Connected to Socket.IO! ID:', newSocket.id);
+            setSocket(newSocket);
         });
 
-        // Backend emits 'bus_location' for a single bus
         newSocket.on('bus_location', (data: any) => {
-            // console.log('Received bus update:', data);
-
+            if (!isActive) return;
             setBuses(prevBuses => {
                 const busIndex = prevBuses.findIndex(b => b.id === data.id);
-
-                // Lookup static details
                 const staticDetails = busRegistryRef.current[data.id] || {};
 
                 const newBusData: BusData = {
@@ -149,7 +138,6 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
                     type: data.type,
                     nextStop: data.nextStop,
                     eta: data.eta,
-                    // Merged Static Fields
                     busNo: staticDetails.busNo,
                     source: staticDetails.from,
                     destination: staticDetails.to,
@@ -162,25 +150,24 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
                     const updated = [...prevBuses];
                     updated[busIndex] = newBusData;
                     return updated;
-                } else {
-                    return [...prevBuses, newBusData];
                 }
+                return [...prevBuses, newBusData];
             });
         });
 
-        setSocket(newSocket);
+        fetchRegistry();
 
         return () => {
+            isActive = false;
             newSocket.disconnect();
+            setSocket(null);
+            console.warn('[MapState] Socket Disconnected and Cleaning up');
         };
     }, []);
 
-    // 2. Watch User Location & Subscribe to Grid
+    // 1. Geolocation Watch
     useEffect(() => {
-        if (!navigator.geolocation) {
-            console.warn('Geolocation not supported');
-            return;
-        }
+        if (!navigator.geolocation) return;
 
         const watchId = navigator.geolocation.watchPosition(
             (position) => {
@@ -188,31 +175,34 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
                 const lng = position.coords.longitude;
                 setUserLocation([lat, lng]);
 
-                // Subscribe to nearby grids
-                if (socket && socket.connected) {
-                    // Simple grid logic matching backend (0.01 degree)
+                if (socket?.connected) {
                     const gridSize = 0.01;
                     const gridLat = Math.floor(lat / gridSize) * gridSize;
                     const gridLng = Math.floor(lng / gridSize) * gridSize;
-                    const key = `grid_${gridLat}_${gridLng}`;
-
-                    // Subscribe to current and adjacent
-                    socket.emit('subscribe_viewport', [key]);
+                    socket.emit('subscribe_viewport', [`grid_${gridLat}_${gridLng}`]);
                 }
             },
             (error) => {
-                console.error('Error watching location:', error);
+                console.error('[MapState] Geolocation error:', error.message);
+                if (error.code === error.PERMISSION_DENIED) {
+                    setLocationError('permission_denied');
+                } else if (error.code === error.POSITION_UNAVAILABLE || error.code === error.TIMEOUT) {
+                    setLocationError('unavailable');
+                    // Fallback for emulator
+                    setUserLocation([28.4595, 77.0266]);
+                }
             },
-            { enableHighAccuracy: true, timeout: 10000, maximumAge: 10000 }
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
         );
 
         return () => navigator.geolocation.clearWatch(watchId);
     }, [socket]);
 
-    const value = {
+    // 2. Memoized Context Value - CRITICAL for performance
+    const value = useMemo(() => ({
         userLocation,
-        buses: filteredBuses, // Return filtered list directly
-        allBuses: buses,      // specific access if needed
+        buses: filteredBuses,
+        allBuses: buses,
         selectedBus,
         setSelectedBus,
         isTracking,
@@ -221,8 +211,10 @@ export const MapStateProvider = ({ children }: MapStateProviderProps) => {
         activeFilter,
         setActiveFilter,
         routeFilter,
-        setRouteFilter
-    };
+        setRouteFilter,
+        setUserLocation,
+        locationError
+    }), [userLocation, filteredBuses, buses, selectedBus, isTracking, socket, activeFilter, routeFilter, locationError]);
 
     return (
         <MapStateContext.Provider value={value}>

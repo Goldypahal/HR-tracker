@@ -1,25 +1,33 @@
 import { User, History, Lock, Trash2, ChevronRight, Camera } from 'lucide-react';
 import { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { useTranslation } from '../../context/LanguageContext';
+import { useSelector, useDispatch } from 'react-redux';
+import { logout, type RootState } from '../../store';
+import { useT } from '../../hooks/useT';
+import { PhotoActionsModal } from '../../components/profile/PhotoActionsModal';
 
 export default function SettingsScreen() {
-    // @ts-ignore
-    const { user, deleteAccount } = useAuth();
-    // @ts-ignore
-    const { t } = useTranslation();
+    const dispatch = useDispatch();
+    const { user } = useSelector((state: RootState) => state.auth);
+    const { t } = useT();
     const [selectedTab, setSelectedTab] = useState<'profile' | 'history'>('profile');
+    const [profileImage, setProfileImage] = useState<string | null>(null);
+    const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
 
     const bookingHistory = [
         { id: 1, from: 'Gurgaon', to: 'Delhi', date: '2026-02-10', status: 'Completed', fare: '₹120' },
         { id: 2, from: 'Ambala', to: 'Chandigarh', date: '2026-02-08', status: 'Completed', fare: '₹85' },
     ];
 
+    const handleDeleteAccount = () => {
+        if (confirm('Are you sure you want to delete your account? This action is irreversible.')) {
+            dispatch(logout());
+        }
+    };
+
     return (
         <div className="min-h-screen bg-[#F8F9FA] dark:bg-slate-950 px-6 py-8 pb-32">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">{t('settings')}</h1>
 
-            {/* Tab Switcher */}
             <div className="flex p-1 bg-gray-100 dark:bg-white/5 rounded-2xl mb-8">
                 <button
                     onClick={() => setSelectedTab('profile')}
@@ -31,19 +39,25 @@ export default function SettingsScreen() {
                     onClick={() => setSelectedTab('history')}
                     className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all ${selectedTab === 'history' ? 'bg-white dark:bg-slate-800 text-[#2196F3] shadow-sm' : 'text-gray-500'}`}
                 >
-                    {t('history')}
+                    {t('bookingHistory')}
                 </button>
             </div>
 
             {selectedTab === 'profile' ? (
                 <div className="space-y-6">
-                    {/* Profile Header */}
                     <div className="flex flex-col items-center py-6">
                         <div className="relative">
-                            <div className="w-24 h-24 bg-[#E3F2FD] dark:bg-[#2196F3]/10 rounded-3xl flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-xl overflow-hidden">
-                                <User size={48} className="text-[#2196F3]" />
+                            <div className="w-24 h-24 bg-blue-50 dark:bg-blue-500/10 rounded-3xl flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-xl overflow-hidden transition-all">
+                                {profileImage ? (
+                                    <img src={profileImage} alt="profile" className="w-full h-full object-cover" />
+                                ) : (
+                                    <User size={48} className="text-[#2196F3]" />
+                                )}
                             </div>
-                            <button className="absolute bottom-0 right-0 p-2 bg-[#2196F3] text-white rounded-xl shadow-lg transform translate-x-2 translate-y-2">
+                            <button 
+                                onClick={() => setIsPhotoModalOpen(true)}
+                                className="absolute bottom-0 right-0 p-2 bg-[#2196F3] text-white rounded-xl shadow-lg transform translate-x-2 translate-y-2 hover:scale-110 active:scale-95 transition-all"
+                            >
                                 <Camera size={16} />
                             </button>
                         </div>
@@ -51,17 +65,36 @@ export default function SettingsScreen() {
                         <p className="text-sm text-gray-500">{user ? (user as any).email : 'guest.user@example.com'}</p>
                     </div>
 
-                    {/* Settings sections */}
+                    <PhotoActionsModal 
+                        isOpen={isPhotoModalOpen}
+                        onClose={() => setIsPhotoModalOpen(false)}
+                        hasImage={!!profileImage}
+                        onRemove={() => { setProfileImage(null); setIsPhotoModalOpen(false); }}
+                        onUpload={(file) => setProfileImage(URL.createObjectURL(file))}
+                        onCapture={() => {
+                             const input = document.createElement('input');
+                             input.type = 'file';
+                             input.accept = 'image/*';
+                             input.capture = 'user';
+                             input.onchange = (e: any) => {
+                                 const file = e.target.files[0];
+                                 if (file) setProfileImage(URL.createObjectURL(file));
+                             };
+                             input.click();
+                             setIsPhotoModalOpen(false);
+                        }}
+                    />
+
                     <div className="space-y-3">
                         <button onClick={() => {
                             const newName = prompt('Enter new profile name:', (user as any)?.name);
                             if (newName) alert('Profile updated successfully! (Local simulation)');
-                        }} className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
+                        }} className="w-full flex items-center justify-between p-4 bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 rounded-2xl group transition-all shadow-sm">
                             <div className="flex items-center gap-4">
                                 <div className="p-2 bg-blue-50 dark:bg-blue-500/10 rounded-xl text-blue-500">
                                     <User size={20} />
                                 </div>
-                                <span className="font-semibold text-gray-700 dark:text-gray-200">{t('edit_profile')}</span>
+                                <span className="font-semibold text-gray-700 dark:text-gray-200">{t('editProfile')}</span>
                             </div>
                             <ChevronRight size={18} className="text-gray-400 group-hover:translate-x-1 transition-transform" />
                         </button>
@@ -72,22 +105,22 @@ export default function SettingsScreen() {
                                 const newPw = prompt('Enter new password:');
                                 if (newPw) alert('Password changed successfully!');
                             }
-                        }} className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
+                        }} className="w-full flex items-center justify-between p-4 bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 rounded-2xl group transition-all shadow-sm">
                             <div className="flex items-center gap-4">
                                 <div className="p-2 bg-amber-50 dark:bg-amber-500/10 rounded-xl text-amber-500">
                                     <Lock size={20} />
                                 </div>
-                                <span className="font-semibold text-gray-700 dark:text-gray-200">{t('change_password')}</span>
+                                <span className="font-semibold text-gray-700 dark:text-gray-200">{t('changePassword')}</span>
                             </div>
                             <ChevronRight size={18} className="text-gray-400 group-hover:translate-x-1 transition-transform" />
                         </button>
 
-                        <button onClick={deleteAccount} className="w-full flex items-center justify-between p-4 glass-card rounded-2xl group transition-all">
+                        <button onClick={handleDeleteAccount} className="w-full flex items-center justify-between p-4 bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 rounded-2xl group transition-all shadow-sm">
                             <div className="flex items-center gap-4">
                                 <div className="p-2 bg-red-50 dark:bg-red-500/10 rounded-xl text-red-500">
                                     <Trash2 size={20} />
                                 </div>
-                                <span className="font-semibold text-red-500">{t('delete_account')}</span>
+                                <span className="font-semibold text-red-500">{t('deleteAccount')}</span>
                             </div>
                             <ChevronRight size={18} className="text-red-400 group-hover:translate-x-1 transition-transform" />
                         </button>
@@ -96,7 +129,7 @@ export default function SettingsScreen() {
             ) : (
                 <div className="space-y-4">
                     {bookingHistory.map(item => (
-                        <div key={item.id} className="p-4 glass-card rounded-3xl border border-gray-100 dark:border-white/5">
+                        <div key={item.id} className="p-4 bg-white dark:bg-slate-900 rounded-3xl border border-gray-100 dark:border-white/5">
                             <div className="flex justify-between items-start mb-3">
                                 <div className="flex items-center gap-2">
                                     <div className="p-2 bg-emerald-50 dark:bg-emerald-500/10 rounded-xl text-emerald-500">

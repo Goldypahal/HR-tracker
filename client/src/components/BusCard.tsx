@@ -1,3 +1,7 @@
+import React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { X, Clock, Navigation, Users } from 'lucide-react';
+
 interface Bus {
     id: string;
     busNo?: string;
@@ -63,7 +67,7 @@ const BusCard: React.FC<BusCardProps> = ({ bus, onClose }) => {
                             <div>
                                 <p className="text-xs text-gray-400">Next Stop ETA</p>
                                 <p className="text-sm font-semibold text-white">
-                                    {bus.eta || '—'}{' '}
+                                    {bus.eta || 'â€”'}{' '}
                                     <span className="text-gray-500 font-normal">
                                         ({bus.nextStop || 'N/A'})
                                     </span>

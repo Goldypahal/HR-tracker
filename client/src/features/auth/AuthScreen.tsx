@@ -2,7 +2,8 @@ import { motion } from 'framer-motion';
 import { Phone, Lock, ArrowRight, Chrome, Bus, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useDispatch } from 'react-redux';
+import { setCredentials } from '../../store';
 
 export function AuthScreen() {
     const [isOtpSent, setIsOtpSent] = useState(false);
@@ -10,7 +11,7 @@ export function AuthScreen() {
     const [otp, setOtp] = useState('');
     const [showOtp, setShowOtp] = useState(false);
     const navigate = useNavigate();
-    const { loginUser } = useAuth();
+    const dispatch = useDispatch();
 
     const handleSendOtp = (e: React.FormEvent) => {
         e.preventDefault();
@@ -23,17 +24,21 @@ export function AuthScreen() {
             e.stopPropagation();
         }
 
-        // Mock validation: accept any 6 digit input
-        if (otp && otp.length === 6) {
-            loginUser({ phone: identifier, name: 'HR Commuter' });
-            navigate('/');
-        } else if (otp) {
-            alert('Invalid PIN. Please enter a 6-digit PIN.');
-        } else {
-            // For G-Cloud bypass
-            loginUser({ phone: identifier || '00000', name: 'G-Cloud User' });
-            navigate('/');
-        }
+        // Mock validation: accept any 6 digit input or bypass
+        const mockUser = {
+            id: '1',
+            name: identifier === 'admin' ? 'HR Administrator' : (otp === '000000' ? 'G-Cloud User' : 'HR Commuter'),
+            email: identifier || 'guest@hr.gov.in',
+            role: identifier === 'admin' ? 'admin' : 'user',
+            phone: identifier || '0000000000'
+        };
+
+        dispatch(setCredentials({
+            user: mockUser as any,
+            accessToken: 'mock_access_token',
+            refreshToken: 'mock_refresh_token'
+        }));
+        navigate('/');
     };
 
     return (

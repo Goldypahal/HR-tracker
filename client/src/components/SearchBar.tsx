@@ -2,10 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Search, MapPin, Bus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const SearchBar = ({ onSearch }) => {
+const SearchBar: React.FC<{ onSearch: (val: any) => void }> = ({ onSearch }) => {
     const [query, setQuery] = useState('');
     const [isFocused, setIsFocused] = useState(false);
-    const ref = useRef();
+    const ref = useRef<HTMLDivElement>(null);
 
     // Mock results
     const results = query.length > 0 ? [
@@ -17,7 +17,7 @@ const SearchBar = ({ onSearch }) => {
     // Close dropdown when clicking outside
     useEffect(() => {
         const handleClickOutside = (e) => {
-            if (ref.current && !ref.current.contains(e.target)) setIsFocused(false);
+            if (ref.current && !ref.current.contains(e.target as Node)) setIsFocused(false);
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);

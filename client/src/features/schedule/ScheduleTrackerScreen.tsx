@@ -1,7 +1,6 @@
 import { Calendar, MapPin, Clock, ArrowRight, Plus, Info } from 'lucide-react';
 import { useState, useEffect } from 'react';
-
-
+import { useT } from '../../hooks/useT';
 import { API_BASE_URL } from '../../api/config';
 import { fetchWithTimeout } from '../../api/utils';
 
@@ -19,6 +18,7 @@ interface BusSchedule {
 }
 
 export default function ScheduleTrackerScreen() {
+    const { t } = useT();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -26,6 +26,11 @@ export default function ScheduleTrackerScreen() {
 
     useEffect(() => {
         const fetchSchedules = async () => {
+            if (!from && !to) {
+                setSchedules([]);
+                return;
+            }
+
             if (from.length > 0 && from.length < 2) return;
             if (to.length > 0 && to.length < 2) return;
 
@@ -57,7 +62,7 @@ export default function ScheduleTrackerScreen() {
         <div className="min-h-screen bg-[#F8F9FA] dark:bg-slate-950 px-6 py-8 pb-32">
             <div className="flex items-center justify-between mb-8">
                 <div>
-                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Bus Schedule</h1>
+                    <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('schedule')}</h1>
                     <p className="text-sm text-gray-500">Scheduled services across Haryana</p>
                 </div>
                 <div className="w-12 h-12 bg-[#2196F3]/10 rounded-2xl flex items-center justify-center text-[#2196F3]">
@@ -66,15 +71,15 @@ export default function ScheduleTrackerScreen() {
             </div>
 
             {/* Search Form */}
-            <div className="glass-card rounded-[2rem] p-6 mb-8 border border-gray-100 dark:border-white/5 space-y-4 shadow-xl shadow-[#2196F3]/5">
+            <div className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 mb-8 border border-gray-100 dark:border-white/5 space-y-4 shadow-xl shadow-[#2196F3]/5">
                 <div className="relative">
                     <MapPin size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500" />
                     <input
                         type="text"
                         value={from}
                         onChange={(e) => setFrom(e.target.value)}
-                        placeholder="From City"
-                        className="w-full pl-12 pr-4 py-4 bg-gray-50 dark:bg-slate-800 rounded-2xl border-none focus:ring-2 focus:ring-[#2196F3] dark:text-white transition-all outline-none"
+                        placeholder={t('from')}
+                        className="w-full pl-12 pr-4 py-4 bg-slate-100 dark:bg-slate-800 rounded-2xl border-none focus:ring-2 focus:ring-[#2196F3] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all outline-none"
                     />
                 </div>
                 <div className="relative">
@@ -83,8 +88,8 @@ export default function ScheduleTrackerScreen() {
                         type="text"
                         value={to}
                         onChange={(e) => setTo(e.target.value)}
-                        placeholder="To City"
-                        className="w-full pl-12 pr-4 py-4 bg-gray-50 dark:bg-slate-800 rounded-2xl border-none focus:ring-2 focus:ring-[#2196F3] dark:text-white transition-all outline-none"
+                        placeholder={t('to')}
+                        className="w-full pl-12 pr-4 py-4 bg-slate-100 dark:bg-slate-800 rounded-2xl border-none focus:ring-2 focus:ring-[#2196F3] text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-all outline-none"
                     />
                 </div>
             </div>
@@ -94,11 +99,11 @@ export default function ScheduleTrackerScreen() {
                 {isLoading ? (
                     <div className="text-center py-12">
                         <div className="animate-spin w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-                        <p className="text-gray-500">Searching for buses...</p>
+                        <p className="text-gray-500">{t('searching')}</p>
                     </div>
                 ) : filteredSchedules.length > 0 ? (
                     filteredSchedules.map(schedule => (
-                        <div key={schedule.id} className="p-5 glass-card rounded-[2rem] border border-gray-100 dark:border-white/5 relative group hover:shadow-lg transition-all">
+                        <div key={schedule.id} className="p-5 bg-white dark:bg-slate-900 rounded-[2rem] border border-gray-100 dark:border-white/5 relative group hover:shadow-lg transition-all">
                             <div className="flex justify-between items-start mb-4">
                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${schedule.service_type?.includes('Express') ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/20' :
                                         schedule.service_type?.includes('Volvo') ? 'bg-purple-100 text-purple-600 dark:bg-purple-500/20' :
@@ -141,10 +146,11 @@ export default function ScheduleTrackerScreen() {
                     ))
                 ) : (
                     <div className="text-center py-12">
-                        <div className="w-16 h-16 bg-gray-100 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
-                            <Clock size={32} />
+                        <div className="w-16 h-16 bg-gray-100 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 text-[#2196F3]/50">
+                            <MapPin size={32} />
                         </div>
-                        <p className="text-gray-500 font-medium">No results found for this route</p>
+                        <p className="text-gray-900 dark:text-white font-bold text-lg">{t('search')}</p>
+                        <p className="text-gray-500 mt-1 max-w-xs mx-auto">Enter source and destination above to see the real-time schedule</p>
                     </div>
                 )}
             </div>

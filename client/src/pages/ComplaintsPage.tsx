@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { MessageSquare, AlertTriangle, CheckCircle, Trash2, ShieldAlert, ArrowLeft, Camera, Video, X, Image as ImageIcon } from 'lucide-react';
-
-import { useAuth } from '../context/AuthContext';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store';
 import { useNavigate } from 'react-router-dom';
+import { useT } from '../hooks/useT';
 import { API_BASE_URL } from '../api/config';
 import { fetchWithTimeout } from '../api/utils';
 
@@ -24,7 +25,8 @@ interface Complaint {
 }
 
 const ComplaintsPage = () => {
-    const { user, role } = useAuth();
+    const { user } = useSelector((state: RootState) => state.auth);
+    const { t } = useT();
     const navigate = useNavigate();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -32,11 +34,11 @@ const ComplaintsPage = () => {
 
     useEffect(() => {
         fetchComplaints();
-    }, []);
+    }, [user]);
 
     const fetchComplaints = async () => {
         try {
-            const url = role === 'admin'
+            const url = user?.isAdmin
                 ? `${API_BASE_URL}/api/complaints`
                 : `${API_BASE_URL}/api/complaints?userId=${(user as any)?.id || (user as any)?.phone}`;
             const res = await fetchWithTimeout(url, { timeout: 4000 });
@@ -104,7 +106,7 @@ const ComplaintsPage = () => {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(complaintData),
-                timeout: 10000 // Longer timeout for file uploads (even if mockup)
+                timeout: 10000 
             });
             if (res.ok) {
                 fetchComplaints();
@@ -143,31 +145,31 @@ const ComplaintsPage = () => {
     };
 
     return (
-        <div className="relative w-full h-full bg-white dark:bg-slate-950/80 backdrop-blur-xl overflow-y-auto custom-scrollbar pointer-events-auto pt-20 pb-32">
+        <div className="relative w-full h-full bg-[#f8f9fa] dark:bg-slate-950 overflow-y-auto custom-scrollbar pointer-events-auto pt-20 pb-32">
             <div className="max-w-4xl mx-auto p-6 space-y-8">
                 {/* Header */}
-                <div className="flex items-center gap-4 border-b border-gray-200 dark:border-white/10 pb-6 mt-10">
+                <div className="flex items-center gap-4 border-b border-gray-200 dark:border-white/10 pb-6">
                     <button
                         onClick={() => navigate('/')}
-                        className="p-3 bg-white dark:bg-white/5 rounded-2xl shadow-sm hover:bg-gray-50 dark:hover:bg-white/10 transition-colors border border-gray-100 dark:border-white/5"
+                        className="p-3 bg-white dark:bg-slate-800 rounded-2xl shadow-sm hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors border border-gray-100 dark:border-white/5"
                     >
                         <ArrowLeft size={20} className="text-[#2196F3]" />
                     </button>
                     <div>
                         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                            Complaint Center
+                            {t('complaints')}
                         </h1>
                         <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-                            {role === 'admin' ? 'Manage and resolve passenger concerns' : 'Register your complaints with proof'}
+                            {user?.isAdmin ? 'Manage and resolve passenger concerns' : 'Register your complaints with proof'}
                         </p>
                     </div>
                 </div>
 
-                {role !== 'admin' && (
+                {!user?.isAdmin && (
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="glass-card rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 space-y-6 shadow-xl shadow-[#2196F3]/5"
+                        className="bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border border-gray-100 dark:border-white/5 space-y-6 shadow-xl shadow-[#2196F3]/5"
                     >
                         <div className="flex items-center gap-3">
                             <div className="p-2 bg-[#2196F3]/10 rounded-xl">
@@ -191,7 +193,7 @@ const ComplaintsPage = () => {
                                         placeholder="HR-XX-XXXX"
                                         value={newComplaint.busNo}
                                         onChange={(e) => setNewComplaint({ ...newComplaint, busNo: e.target.value })}
-                                        className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all dark:text-white border-none"
+                                        className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all dark:text-white border-none font-bold"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -201,7 +203,7 @@ const ComplaintsPage = () => {
                                         placeholder="TKT-XXXXXX"
                                         value={newComplaint.ticketNo}
                                         onChange={(e) => setNewComplaint({ ...newComplaint, ticketNo: e.target.value })}
-                                        className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all dark:text-white border-none"
+                                        className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all dark:text-white border-none font-bold"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -211,7 +213,7 @@ const ComplaintsPage = () => {
                                         placeholder="Topic"
                                         value={newComplaint.subject}
                                         onChange={(e) => setNewComplaint({ ...newComplaint, subject: e.target.value })}
-                                        className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all dark:text-white border-none"
+                                        className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all dark:text-white border-none font-bold"
                                         required
                                     />
                                 </div>
@@ -224,7 +226,7 @@ const ComplaintsPage = () => {
                                     placeholder="Describe your issue in detail..."
                                     value={newComplaint.description}
                                     onChange={(e) => setNewComplaint({ ...newComplaint, description: e.target.value })}
-                                    className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all resize-none dark:text-white border-none"
+                                    className="w-full bg-gray-50 dark:bg-slate-800 rounded-2xl p-4 text-sm focus:ring-2 focus:ring-[#2196F3] outline-none transition-all resize-none dark:text-white border-none font-bold"
                                     required
                                 ></textarea>
                             </div>
@@ -254,7 +256,7 @@ const ComplaintsPage = () => {
                                     <button
                                         type="button"
                                         onClick={() => fileInputRef.current?.click()}
-                                        className="w-20 h-20 rounded-2xl border-2 border-dashed border-[#2196F3]/30 flex flex-col items-center justify-center text-[#2196F3] hover:bg-blue-50 dark:hover:bg-blue-500/5 transition-all"
+                                        className="w-20 h-20 rounded-2xl border-2 border-dashed border-[#2196F3]/30 flex flex-col items-center justify-center text-[#2196F3] hover:bg-blue-50 dark:hover:bg-blue-500/5 transition-all bg-white dark:bg-slate-800"
                                     >
                                         <Camera size={20} />
                                         <span className="text-[10px] font-bold mt-1">Add Proof</span>
@@ -286,13 +288,13 @@ const ComplaintsPage = () => {
                             <div className="flex items-center justify-between">
                                 <h2 className="text-lg font-bold flex items-center gap-2 text-gray-800 dark:text-white">
                                     <AlertTriangle size={20} className="text-amber-500" />
-                                    {role === 'admin' ? 'Total Registries' : 'Your History'}
+                                    {user?.isAdmin ? 'Total Registries' : 'Your History'}
                                     <span className="text-xs font-normal text-gray-500 ml-2">({complaints.length})</span>
                                 </h2>
                             </div>
 
                             {complaints.length === 0 ? (
-                                <div className="bg-gray-50 dark:bg-slate-900/50 border border-dashed border-gray-200 dark:border-white/10 rounded-2xl py-20 text-center">
+                                <div className="bg-white dark:bg-slate-900 border border-dashed border-gray-200 dark:border-white/10 rounded-2xl py-20 text-center shadow-sm">
                                     <div className="text-gray-400 space-y-2">
                                         <AlertTriangle size={48} className="mx-auto opacity-20" />
                                         <p>No complaints recorded yet</p>
@@ -301,7 +303,7 @@ const ComplaintsPage = () => {
                             ) : (
                                 <div className="grid gap-4">
                                     {complaints.map(complaint => (
-                                        <div key={complaint.id} className="glass-card rounded-[2rem] p-6 space-y-4 hover:shadow-md border border-gray-100 dark:border-white/5 transition-all group">
+                                        <div key={complaint.id} className="bg-white dark:bg-slate-900 rounded-[2rem] p-6 space-y-4 hover:shadow-md border border-gray-100 dark:border-white/5 transition-all group shadow-sm">
                                             <div className="flex justify-between items-start">
                                                 <div className="space-y-1">
                                                     <div className="flex items-center gap-2">
@@ -329,7 +331,7 @@ const ComplaintsPage = () => {
                                                         )}
                                                     </p>
                                                 </div>
-                                                {role === 'admin' && (
+                                                {user?.isAdmin && (
                                                     <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                         {complaint.status !== 'Resolved' && (
                                                             <button
@@ -350,7 +352,7 @@ const ComplaintsPage = () => {
                                                     </div>
                                                 )}
                                             </div>
-                                            <p className="text-sm text-gray-700 dark:text-gray-400 leading-relaxed bg-gray-50 dark:bg-white/5 p-4 rounded-2xl">
+                                            <p className="text-sm text-gray-700 dark:text-gray-300 font-medium leading-relaxed bg-gray-50 dark:bg-white/5 p-4 rounded-2xl">
                                                 {complaint.description}
                                             </p>
 

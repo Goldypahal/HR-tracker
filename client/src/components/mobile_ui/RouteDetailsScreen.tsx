@@ -1,4 +1,4 @@
-import { ArrowLeft, Bus, Clock, MapPin, DollarSign, Wifi, Wind, Star, Navigation } from 'lucide-react';
+﻿import { ArrowLeft, Bus, Clock, MapPin, DollarSign, Wifi, Wind, Star, Navigation } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface RouteDetailsScreenProps {
@@ -111,7 +111,7 @@ export function RouteDetailsScreen({ onBack, onTrackLive }: RouteDetailsScreenPr
                                 <div className="flex items-center gap-2">
                                     <DollarSign size={20} className="text-white" />
                                     <span className="text-3xl text-white" style={{ fontFamily: "'Bangers', cursive" }}>
-                                        ₹85
+                                        â‚¹85
                                     </span>
                                 </div>
                             </div>
