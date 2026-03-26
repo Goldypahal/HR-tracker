@@ -42,7 +42,8 @@ jobs:
   docker-and-deploy:
     needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # Runs on push to master OR main
+    if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name == 'push'
     steps:
       - uses: actions/checkout@v4
 
@@ -56,15 +57,33 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and Push Backend
+      - name: Build and Push Backend Image
         uses: docker/build-push-action@v5
         with:
           context: ./server
           push: true
-          tags: ghcr.io/${{ github.repository }}/backend:latest
+          tags: |
+            ghcr.io/${{ github.repository }}/backend:latest
+            ghcr.io/${{ github.repository }}/backend:${{ github.sha }}
+
+      - name: Build and Push Frontend Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./client
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/frontend:latest
+            ghcr.io/${{ github.repository }}/frontend:${{ github.sha }}
 
       - name: Deploy to Staging
         run: |
-          echo "Deploying to Staging Server..."
-          echo "Updating docker-compose on remote..."
+          echo "✅ Docker images pushed to GHCR:"
+          echo "  Backend:  ghcr.io/${{ github.repository }}/backend:${{ github.sha }}"
+          echo "  Frontend: ghcr.io/${{ github.repository }}/frontend:${{ github.sha }}"
+          echo ""
+          echo "To deploy on your server, run:"
+          echo "  docker pull ghcr.io/${{ github.repository }}/backend:latest"
+          echo "  docker pull ghcr.io/${{ github.repository }}/frontend:latest"
+          echo "  docker-compose up -d"
+          # Uncomment below for real SSH deployment:
           # ssh staging-server 'cd /app && docker-compose pull && docker-compose up -d'
