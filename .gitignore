@@ -39,3 +39,17 @@ Thumbs.db
 # Flutter
 flutter_app/.dart_tool/
 flutter_app/build/
+
+# PDF ingestion temp files
+tmp_*.py
+tmp_*.json
+tmp_*.txt
+ingest_log.txt
+
+# Large binary/media files
+*.mov
+*.mp4
+ilovepdf_merged.pdf
+HR_Bus_Tracker_Documentation.docx
+HR_Bus_Tracker_Presentation.pptx
+"Pasted text.txt"
