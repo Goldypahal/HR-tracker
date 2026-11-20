@@ -47,8 +47,8 @@ export const setupSocketHandlers = (io: SocketServer): void => {
       }
     }
 
-    // Also emit periodic summarized batch to connected clients
-    io.emit('buses:batch', updates);
+    // Room-targeted batch for authorized control room dashboards only (avoids 180k global fan-out)
+    io.to('control_room').emit('buses:batch', updates);
   }, 2000);
 
   io.on('connection', (socket: Socket) => {
