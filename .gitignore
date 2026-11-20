@@ -52,7 +52,9 @@ ingest_log.txt
 # Large binary/media files
 *.mov
 *.mp4
-ilovepdf_merged.pdf
+# PDF master files and dumps
+Data-Pdfs/
+*.pdf
 HR_Bus_Tracker_Documentation.docx
 HR_Bus_Tracker_Presentation.pptx
 Pasted text.txt

@@ -2,8 +2,8 @@
 import 'dotenv/config';
 import { Kafka, EachMessagePayload } from 'kafkajs';
 import pool, { getClient } from '../services/db.service';
-import { connectRedis, set, hGetAll } from '../services/redis.service';
-import { parseAis140String, validateAis140Packet, Ais140Packet } from '../services/ais140.service';
+import { connectRedis } from '../services/redis.service';
+import { parseAis140String, validateAis140Packet } from '../services/ais140.service';
 import { matchPointToRoute } from '../services/map-matching.service';
 import { calculateBusEta } from '../services/eta.service';
 import { queueBusLocationUpdate } from '../services/socket.service';
@@ -43,6 +43,88 @@ const getGridKey = (lat: number, lng: number): string => {
   const gLng = Math.floor(lng / GRID_SIZE) * GRID_SIZE;
   return `grid_${gLat.toFixed(3)}_${gLng.toFixed(3)}`;
 };
+
+// Key waypoint coordinates for Haryana Roadways corridors
+const HARYANA_WAYPOINTS: Record<string, { lat: number; lng: number }> = {
+  DELHI: { lat: 28.6139, lng: 77.209 },
+  GURGAON: { lat: 28.4595, lng: 77.0266 },
+  GURUGRAM: { lat: 28.4595, lng: 77.0266 },
+  FARIDABAD: { lat: 28.4089, lng: 77.3178 },
+  SONIPAT: { lat: 28.995, lng: 77.0151 },
+  PANIPAT: { lat: 29.3909, lng: 76.9635 },
+  KARNAL: { lat: 29.6857, lng: 76.9907 },
+  KURUKSHETRA: { lat: 29.9691, lng: 76.8783 },
+  AMBALA: { lat: 30.3782, lng: 76.7767 },
+  CHANDIGARH: { lat: 30.7333, lng: 76.7794 },
+  ROHTAK: { lat: 28.8955, lng: 76.6066 },
+  HISAR: { lat: 29.1492, lng: 75.7217 },
+  BHIWANI: { lat: 28.7907, lng: 76.1322 },
+  SIRSA: { lat: 29.5334, lng: 75.0177 },
+  FATEHABAD: { lat: 29.5122, lng: 75.452 },
+  JIND: { lat: 29.3176, lng: 76.3174 },
+  KAITHAL: { lat: 29.8035, lng: 76.3996 },
+  REWARI: { lat: 28.1833, lng: 76.6167 },
+  PALWAL: { lat: 28.1447, lng: 77.3323 },
+};
+
+function resolveRouteStops(source?: string, destination?: string, via?: string): Array<{ name: string; lat: number; lng: number }> {
+  const stops: Array<{ name: string; lat: number; lng: number }> = [];
+  const src = (source || '').toUpperCase().trim();
+  const dest = (destination || '').toUpperCase().trim();
+  const viaList = (via || '').toUpperCase().split(/[,/-]/).map((s) => s.trim()).filter(Boolean);
+
+  if (src && HARYANA_WAYPOINTS[src]) stops.push({ name: src, ...HARYANA_WAYPOINTS[src] });
+  for (const v of viaList) {
+    if (HARYANA_WAYPOINTS[v]) stops.push({ name: v, ...HARYANA_WAYPOINTS[v] });
+  }
+  if (dest && HARYANA_WAYPOINTS[dest]) stops.push({ name: dest, ...HARYANA_WAYPOINTS[dest] });
+
+  if (stops.length >= 2) return stops;
+
+  // Default corridor if route stops not yet populated
+  return [
+    { name: 'DELHI', lat: 28.6139, lng: 77.209 },
+    { name: 'PANIPAT', lat: 29.3909, lng: 76.9635 },
+    { name: 'CHANDIGARH', lat: 30.7333, lng: 76.7794 },
+  ];
+}
+
+const busRouteCache = new Map<string, { busNo: string; routeId: string; stops: Array<{ name: string; lat: number; lng: number }> }>();
+
+async function getBusRouteInfo(busIdOrImei: string) {
+  if (busRouteCache.has(busIdOrImei)) {
+    return busRouteCache.get(busIdOrImei)!;
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT "busNo", source, destination, via FROM buses WHERE "gpsId" = $1 OR "busNo" = $1 LIMIT 1`,
+      [busIdOrImei]
+    );
+
+    if (result.rows.length > 0) {
+      const b = result.rows[0];
+      const stops = resolveRouteStops(b.source, b.destination, b.via);
+      const info = {
+        busNo: b.busNo || busIdOrImei,
+        routeId: `${b.source || 'DEPOT'}-${b.destination || 'DEST'}`,
+        stops,
+      };
+      busRouteCache.set(busIdOrImei, info);
+      return info;
+    }
+  } catch (err) {
+    // DB lookup fallback
+  }
+
+  const fallback = {
+    busNo: busIdOrImei,
+    routeId: 'HR-ACTIVE-CORRIDOR',
+    stops: resolveRouteStops('DELHI', 'CHANDIGARH', 'PANIPAT'),
+  };
+  busRouteCache.set(busIdOrImei, fallback);
+  return fallback;
+}
 
 /**
  * Flushes buffered GPS events to TimescaleDB in a single bulk transaction
@@ -124,14 +206,17 @@ export async function processRawGpsMessage(rawMessage: string): Promise<boolean>
   const packet = validation.packet!;
   const gridKey = getGridKey(packet.lat, packet.lng);
 
-  // Compute map-matching & ETA
-  const matched = matchPointToRoute(packet.lat, packet.lng, []);
-  const etaInfo = calculateBusEta(packet.imei, matched.matchedLat, matched.matchedLng, packet.speed, []);
+  // Lookup assigned route and stops
+  const routeInfo = await getBusRouteInfo(packet.imei);
+
+  // Compute map-matching & ETA along assigned corridor
+  const matched = matchPointToRoute(packet.lat, packet.lng, routeInfo.stops);
+  const etaInfo = calculateBusEta(packet.imei, matched.matchedLat, matched.matchedLng, packet.speed, routeInfo.stops);
 
   const event: ProcessedGpsEvent = {
     busId: packet.imei,
-    busNumber: packet.imei,
-    routeId: 'ROUTE_ACTIVE',
+    busNumber: routeInfo.busNo,
+    routeId: routeInfo.routeId,
     lat: matched.matchedLat,
     lng: matched.matchedLng,
     speed: packet.speed,
