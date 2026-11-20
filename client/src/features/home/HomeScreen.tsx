@@ -1,4 +1,4 @@
-import { Search, Mic, MapPin, BookmarkIcon, Clock, ArrowRight, Bus } from 'lucide-react';
+import { Search, Mic, MapPin, BookmarkIcon, Clock, ArrowRight, Bus, BookOpen, Calendar, CreditCard, AlertCircle, HelpCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
@@ -28,10 +28,17 @@ export default function HomeScreen() {
     }, []);
 
     const quickAccessItems = [
-        { id: 'routes', label: 'Routes', icon: Clock, color: 'text-primary' },
-        { id: 'nearby', label: 'Nearby', icon: MapPin, color: 'text-accent' },
-        { id: 'saved', label: 'Schedule', icon: BookmarkIcon, color: 'text-primary' },
-        { id: 'map', label: 'Tracking', icon: Bus, color: 'text-primary-hover' },
+        { id: 'tracking', label: 'Tracking', icon: Bus, color: 'text-blue-500', path: '/tracking' },
+        { id: 'search', label: 'Find Bus', icon: Search, color: 'text-amber-500', path: '/search' },
+        { id: 'booking', label: 'Tickets', icon: BookOpen, color: 'text-emerald-500', path: '/booking' },
+        { id: 'schedule', label: 'Timetable', icon: Calendar, color: 'text-indigo-500', path: '/schedule' },
+    ];
+
+    const secondaryActions = [
+        { id: 'fare', label: 'Fare Calc', icon: CreditCard, color: 'text-orange-500', path: '/fare' },
+        { id: 'ticket', label: 'My Tickets', icon: BookmarkIcon, color: 'text-blue-500', path: '/ticket' },
+        { id: 'stops', label: 'Bus Stops', icon: MapPin, color: 'text-rose-500', path: '/stops' },
+        { id: 'complaints', label: 'Reports', icon: AlertCircle, color: 'text-red-500', path: '/complaints' },
     ];
 
     const popularRoutes = [
@@ -43,7 +50,7 @@ export default function HomeScreen() {
     return (
         <div className="min-h-screen bg-white dark:bg-slate-950 pb-24 overflow-y-auto custom-scrollbar">
             {/* Minimal Hero */}
-            <div className="pt-16 pb-12 px-8">
+            <div className="pt-16 pb-6 px-8">
                 <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -53,8 +60,29 @@ export default function HomeScreen() {
                         <Bus size={28} className="text-white" />
                     </div>
                     <div>
-                        <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">HARYANA ROADWAYS</h1>
-                        <p className="text-slate-400 font-medium text-sm">Where are you heading today?</p>
+                        <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight uppercase">HR-TRACKER</h1>
+                        <p className="text-slate-400 font-medium text-sm flex items-center gap-2">
+                           <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />
+                           System Online • Haryana Roadways
+                        </p>
+                    </div>
+                </motion.div>
+            </div>
+
+            {/* Special Promo/Announcement Banner */}
+            <div className="px-6 mb-8">
+                <motion.div 
+                    whileHover={{ scale: 1.01 }}
+                    className="bg-gradient-to-r from-primary to-indigo-600 rounded-[2.5rem] p-6 text-white relative overflow-hidden shadow-2xl shadow-primary/20 group cursor-pointer"
+                >
+                    <div className="absolute -right-10 -bottom-10 opacity-10 group-hover:scale-110 transition-transform duration-500">
+                        <Bus size={200} strokeWidth={1} />
+                    </div>
+                    <div className="relative z-10">
+                        <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-black tracking-widest uppercase mb-3 inline-block">New Feature</span>
+                        <h3 className="text-xl font-black mb-1">Smart Ticketing Live!</h3>
+                        <p className="text-white/70 text-xs font-bold leading-relaxed max-w-[200px]">Book your tickets online and bypass the long queues at the bus stand.</p>
+                        <button onClick={() => navigate('/booking')} className="mt-4 px-6 py-2 bg-white text-primary rounded-xl font-black text-[10px] tracking-widest uppercase hover:px-8 transition-all">Book Now</button>
                     </div>
                 </motion.div>
             </div>
@@ -76,20 +104,41 @@ export default function HomeScreen() {
             </div>
 
             {/* Quick Access */}
-            <div className="px-6 mb-12">
+            <div className="px-6 mb-10">
                 <div className="grid grid-cols-4 gap-4">
                     {quickAccessItems.map((item) => (
                         <button
                             key={item.id}
-                            onClick={() => navigate(item.id === 'map' ? '/tracking' : '/search')}
-                            className="flex flex-col items-center gap-3 active:scale-95 transition-transform"
+                            onClick={() => navigate(item.path)}
+                            className="flex flex-col items-center gap-3 active:scale-95 transition-transform group"
                         >
-                            <div className="w-16 h-16 bg-white dark:bg-slate-900 border border-slate-50 dark:border-white/5 shadow-sm rounded-2xl flex items-center justify-center text-slate-600 dark:text-slate-300">
-                                <item.icon size={24} className={item.color} />
+                            <div className="w-16 h-16 bg-white dark:bg-slate-900 border border-slate-100 dark:border-white/5 shadow-sm rounded-3xl flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:shadow-lg transition-all group-hover:-translate-y-1">
+                                <item.icon size={26} className={item.color} />
                             </div>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{item.label}</span>
+                            <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{item.label}</span>
                         </button>
                     ))}
+                </div>
+            </div>
+
+            {/* Travel Tools */}
+            <div className="px-6 mb-12">
+                <div className="bg-slate-50 dark:bg-slate-900/50 rounded-[2.5rem] p-6 border border-slate-100 dark:border-white/5">
+                    <h2 className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.2em] mb-6 px-2">Travel Utilities</h2>
+                    <div className="grid grid-cols-4 gap-4">
+                        {secondaryActions.map((item) => (
+                            <button
+                                key={item.id}
+                                onClick={() => navigate(item.path)}
+                                className="flex flex-col items-center gap-2 active:scale-95 transition-transform"
+                            >
+                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${item.color} bg-white dark:bg-slate-800 shadow-sm border border-slate-50 dark:border-white/5`}>
+                                    <item.icon size={20} />
+                                </div>
+                                <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tighter">{item.label}</span>
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
@@ -135,6 +184,23 @@ export default function HomeScreen() {
                         </button>
                     </motion.div>
                 ))}
+            </div>
+
+            {/* System Status Banner */}
+            <div className="px-6 mt-12 pb-8">
+                <div className="bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/10 dark:border-emerald-500/20 rounded-3xl p-5 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                        <div className="w-2 h-2 bg-emerald-500 rounded-full animate-ping" />
+                        <div>
+                            <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Fleet Status: Operational</p>
+                            <p className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase mt-0.5">94% of buses running on schedule</p>
+                        </div>
+                    </div>
+                    <div className="text-right">
+                        <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">1,240+</p>
+                        <p className="text-[8px] font-bold text-slate-400 uppercase">Live Units</p>
+                    </div>
+                </div>
             </div>
         </div>
     );

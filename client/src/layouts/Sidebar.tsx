@@ -1,4 +1,4 @@
-import { MapPin, Search, Clock, Home, Settings, AlertCircle, HelpCircle, Calendar, LogOut, X, Moon, Sun, Bus, ShieldAlert } from 'lucide-react';
+import { MapPin, Search, Clock, Home, Settings, AlertCircle, HelpCircle, Calendar, LogOut, X, Moon, Sun, Bus, ShieldAlert, CreditCard, Map } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout, setLanguage, toggleTheme, type Language, type RootState } from '../store';
@@ -32,6 +32,8 @@ export function Sidebar({ onClose }: SidebarProps) {
         { icon: Search, label: t('find_buses'), path: '/search' },
         { icon: MapPin, label: t('map'), path: '/tracking' },
         { icon: Clock, label: t('book_tickets'), path: '/booking' },
+        { icon: CreditCard, label: t('fare'), path: '/fare' },
+        { icon: Map, label: t('stops'), path: '/stops' },
         { icon: Calendar, label: t('nav_schedule'), path: '/schedule' },
         { icon: HelpCircle, label: t('faq'), path: '/faq' },
         { icon: Settings, label: t('settings'), path: '/settings' },

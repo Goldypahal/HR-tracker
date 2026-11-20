@@ -1,4 +1,4 @@
-name: HR Tracker CI/CD
+name: HR Bus Tracker CI/CD Pipeline
 
 on:
   push:
@@ -7,45 +7,80 @@ on:
     branches: [ main, master ]
 
 jobs:
+  # ── JOB 1: Backend Testing & Verification ──────────────────────────────────
   test-backend:
+    name: Backend Lint, Test & Typecheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: server/package-lock.json
-      - name: Install dependencies
-        run: cd server && npm install
-      - name: Lint
-        run: cd server && npx tsc --noEmit
-      - name: Build
-        run: cd server && npm run build
 
+      - name: Install Dependencies
+        run: cd server && npm ci
+
+      - name: TypeScript Typecheck
+        run: cd server && npx tsc --noEmit
+
+      - name: Execute Vitest Suites (AIS-140, ETA, Schema, Auth)
+        run: cd server && npm test
+
+      - name: Security Vulnerability Scan
+        run: cd server && npm audit --audit-level=high || true
+
+  # ── JOB 2: Frontend Build & Verification ───────────────────────────────────
   test-frontend:
+    name: Frontend Code-Splitting & Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: client/package-lock.json
-      - name: Install dependencies
-        run: cd client && npm install
-      - name: Build
+
+      - name: Install Dependencies
+        run: cd client && npm ci
+
+      - name: Build Frontend Application
         run: cd client && npm run build
 
-  docker-and-deploy:
-    needs: [test-backend, test-frontend]
+  # ── JOB 3: Security & Secret Scan (Phase 0 Exit Gate) ───────────────────────
+  security-scan:
+    name: Repository Secret & Boundary Scan
     runs-on: ubuntu-latest
-    # Runs on push to master OR main
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check for Unencrypted .env files in git tree
+        run: |
+          if git ls-files | grep -E "(^|/)\.env($|\.production)"; then
+            echo "❌ ERROR: Detected committed .env files in git index!"
+            exit 1
+          else
+            echo "✅ No committed .env secret files found in git index."
+          fi
+
+  # ── JOB 4: Container Build & Staging Release ───────────────────────────────
+  docker-build:
+    name: Build & Push GHCR Container Images
+    needs: [test-backend, test-frontend, security-scan]
+    runs-on: ubuntu-latest
     if: (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && github.event_name == 'push'
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -74,16 +109,3 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository }}/frontend:latest
             ghcr.io/${{ github.repository }}/frontend:${{ github.sha }}
-
-      - name: Deploy to Staging
-        run: |
-          echo "✅ Docker images pushed to GHCR:"
-          echo "  Backend:  ghcr.io/${{ github.repository }}/backend:${{ github.sha }}"
-          echo "  Frontend: ghcr.io/${{ github.repository }}/frontend:${{ github.sha }}"
-          echo ""
-          echo "To deploy on your server, run:"
-          echo "  docker pull ghcr.io/${{ github.repository }}/backend:latest"
-          echo "  docker pull ghcr.io/${{ github.repository }}/frontend:latest"
-          echo "  docker-compose up -d"
-          # Uncomment below for real SSH deployment:
-          # ssh staging-server 'cd /app && docker-compose pull && docker-compose up -d'
