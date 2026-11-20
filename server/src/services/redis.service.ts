@@ -95,4 +95,15 @@ export const healthCheck = async (): Promise<boolean> => {
   }
 };
 
+export const disconnectRedis = async (): Promise<void> => {
+  if (isConnected) {
+    try {
+      await client.disconnect();
+      isConnected = false;
+    } catch (err) {
+      // Ignore teardown disconnect errors
+    }
+  }
+};
+
 export default client;

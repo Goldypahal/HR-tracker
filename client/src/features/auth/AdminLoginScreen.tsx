@@ -26,7 +26,7 @@ export default function AdminLoginScreen() {
             const res = await fetch(`${API_BASE_URL}/api/auth/send-otp`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone: mobile, isAdmin: true, employeeId }),
+                body: JSON.stringify({ phone: mobile }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to send OTP');
@@ -52,13 +52,13 @@ export default function AdminLoginScreen() {
             const res = await fetch(`${API_BASE_URL}/api/auth/verify-otp`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone: mobile, otp, isAdmin: true, employeeId }),
+                body: JSON.stringify({ phone: mobile, otp }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Invalid OTP');
 
-            if (!data.user?.isAdmin) {
-                throw new Error('This account does not have admin privileges.');
+            if (!data.user?.isAdmin && !data.user?.isStaff) {
+                throw new Error('This phone number is not registered as authorized Haryana Roadways staff or depot admin.');
             }
 
             dispatch(setCredentials({

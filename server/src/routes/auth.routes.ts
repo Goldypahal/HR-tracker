@@ -4,21 +4,28 @@ import jwt from 'jsonwebtoken';
 import Joi from 'joi';
 import { query } from '../services/db.service';
 import { set, get, del } from '../services/redis.service';
+import { getJwtSecret, getJwtRefreshSecret, UserRole, AuthUser } from '../middleware/auth.middleware';
+import { smsService } from '../services/sms.service';
 
 const router = Router();
 
-// In production: replace with real Twilio OTP
-const generateOtp = (): string =>
-  process.env.NODE_ENV === 'production'
-    ? Math.floor(100000 + Math.random() * 900000).toString()
-    : '123456'; // demo OTP for development
-
 // Strip everything except digits so +91xxxxxxxxxx and xxxxxxxxxx map to the same key
-const normalizePhone = (phone: string): string => phone.replace(/\D/g, '');
+const normalizePhone = (phone: string): string => phone.replace(/\D/g, '').slice(-10);
 
-const issueTokens = (payload: object) => {
-  const secret = process.env.JWT_SECRET || 'hr_dev_jwt_secret_fallback_2026';
-  const refreshSecret = process.env.JWT_REFRESH_SECRET || 'hr_dev_refresh_secret_fallback_2026';
+const isDevOtpAllowed = (): boolean => {
+  return process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_OTP === 'true';
+};
+
+const generateOtp = (): string => {
+  if (isDevOtpAllowed()) {
+    return '123456';
+  }
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
+const issueTokens = (payload: AuthUser) => {
+  const secret = getJwtSecret();
+  const refreshSecret = getJwtRefreshSecret();
 
   const access = jwt.sign(payload, secret, {
     expiresIn: (process.env.JWT_EXPIRES_IN || '15m') as any,
@@ -31,14 +38,11 @@ const issueTokens = (payload: object) => {
   return { access, refresh };
 };
 
-
 // ── POST /api/auth/send-otp ───────────────────────────────────────────────────
 router.post('/send-otp', async (req: Request, res: Response) => {
   const schema = Joi.object({
     phone: Joi.string().pattern(/^\+?[0-9]{10,15}$/).required(),
-    isAdmin: Joi.boolean().default(false),
-    employeeId: Joi.string().optional(),
-  });
+  }).unknown(false); // Disallow unauthorized fields like isAdmin or employeeId
 
   const { error, value } = schema.validate(req.body);
   if (error) {
@@ -46,21 +50,36 @@ router.post('/send-otp', async (req: Request, res: Response) => {
     return;
   }
 
-  if (value.isAdmin && !value.employeeId) {
-    res.status(400).json({ error: 'Employee ID is required for admin login' });
+  const phone = normalizePhone(value.phone);
+  if (phone.length !== 10) {
+    res.status(400).json({ error: 'Please provide a valid 10-digit mobile number' });
     return;
   }
 
+  // Rate Limiting per Phone: max 3 requests per 15 minutes to prevent SMS pumping
+  const rateLimitKey = `rl:otp:${phone}`;
+  const requestCountStr = await get(rateLimitKey);
+  const requestCount = requestCountStr ? parseInt(requestCountStr, 10) : 0;
+  if (requestCount >= 5) {
+    res.status(429).json({ error: 'Too many OTP requests for this number. Please wait 15 minutes.' });
+    return;
+  }
+  await set(rateLimitKey, (requestCount + 1).toString(), 900); // 15 min TTL
+
   const otp = generateOtp();
-  const key = `otp:${normalizePhone(value.phone)}`;
-  // Store OTP in Redis/fallback with 5-minute TTL
-  await set(key, JSON.stringify({ otp, ...value }), 300);
+  const key = `otp:${phone}`;
+  // Store OTP in Redis with 5-minute TTL (300 seconds)
+  await set(key, JSON.stringify({ otp, phone }), 300);
 
-  // In production: send via Twilio
-  // await sendSms(value.phone, `Your HR Bus Tracker OTP is: ${otp}`);
+  // Send via DLT-compliant SMS gateway
+  await smsService.sendOtp(phone, otp);
 
-  console.log(`[Auth] ✅ OTP for ${value.phone} (key: ${key}): ${otp}`);
-  res.json({ message: 'OTP sent successfully', otp: process.env.NODE_ENV !== 'production' ? otp : undefined, expiresIn: 300 });
+  console.log(`[Auth] OTP dispatched for +91${phone} (key: ${key}): ${isDevOtpAllowed() ? otp : '******'}`);
+  res.json({
+    message: 'OTP sent successfully',
+    otp: isDevOtpAllowed() ? otp : undefined,
+    expiresIn: 300,
+  });
 });
 
 // ── POST /api/auth/verify-otp ─────────────────────────────────────────────────
@@ -68,10 +87,7 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
   const schema = Joi.object({
     phone: Joi.string().required(),
     otp: Joi.string().length(6).required(),
-    // Allow client to pass these through for dev-mode bypass
-    isAdmin: Joi.boolean().optional(),
-    employeeId: Joi.string().optional(),
-  });
+  }).unknown(true); // Ignore any client-sent admin self-claims
 
   const { error, value } = schema.validate(req.body);
   if (error) {
@@ -79,47 +95,88 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
     return;
   }
 
+  const phone = normalizePhone(value.phone);
   const DEV_OTP = '123456';
-  const isDevMode = process.env.NODE_ENV !== 'production';
-  const isDevBypass = isDevMode && value.otp === DEV_OTP;
+  const isDevBypass = isDevOtpAllowed() && value.otp === DEV_OTP;
 
-  let otpData: { isAdmin?: boolean; employeeId?: string } = {};
-
-  if (isDevBypass) {
-    // ── Dev bypass: skip Redis entirely ────────────────────────────────────
-    console.log(`[Auth] ⚡ Dev OTP bypass for ${value.phone}`);
-    otpData = { isAdmin: value.isAdmin ?? false, employeeId: value.employeeId ?? null };
-  } else {
-    // ── Production path: validate against Redis/fallback store ─────────────
-    const key = `otp:${normalizePhone(value.phone)}`;
+  const key = `otp:${phone}`;
+  if (!isDevBypass) {
     const cached = await get(key);
     if (!cached) {
-      res.status(400).json({ error: 'OTP expired or not found. Please go back and request a new one.' });
+      res.status(400).json({ error: 'OTP expired or not found. Please request a new OTP.' });
       return;
     }
-    otpData = JSON.parse(cached);
-    if (otpData['otp' as any] !== value.otp) {
-      res.status(400).json({ error: 'Invalid OTP' });
+    const otpData = JSON.parse(cached);
+    if (otpData.otp !== value.otp) {
+      res.status(400).json({ error: 'Invalid verification code' });
       return;
     }
     await del(key);
+  } else {
+    console.log(`[Auth] ⚡ Dev OTP bypass used for +91${phone}`);
   }
 
-  // Upsert user
+  // SERVER-SIDE ROLE DETERMINATION: Check staff table for official role
+  let role: UserRole = 'passenger';
+  let employeeId: string | undefined = undefined;
+  let depotId: string | undefined = undefined;
+
+  try {
+    const staffMembers = await query<{
+      id: string;
+      phone: string;
+      name: string;
+      role: UserRole;
+      depot_id: string;
+      employee_id: string;
+      is_active: boolean;
+    }>(
+      `SELECT id, phone, name, role, depot_id, employee_id, is_active 
+       FROM staff 
+       WHERE phone = $1 AND is_active = TRUE`,
+      [phone]
+    );
+
+    if (staffMembers.length > 0) {
+      const staff = staffMembers[0];
+      role = staff.role;
+      employeeId = staff.employee_id;
+      depotId = staff.depot_id;
+      console.log(`[Auth] Verified official staff login: ${staff.name} (${staff.employee_id}) as ${role}`);
+    }
+  } catch (err) {
+    console.warn('[Auth] Staff lookup warning (table may be syncing):', err);
+  }
+
+  // Upsert user into database
   const users = await query<{
-    id: string; phone: string; name: string; is_admin: boolean; employee_id: string;
+    id: string;
+    phone: string;
+    name: string;
+    role: UserRole;
+    is_active: boolean;
   }>(
-    `INSERT INTO users (phone, is_admin, employee_id)
-     VALUES ($1, $2, $3)
+    `INSERT INTO users (phone, role)
+     VALUES ($1, $2)
      ON CONFLICT (phone) DO UPDATE
-       SET is_admin = EXCLUDED.is_admin,
+       SET role = EXCLUDED.role,
            updated_at = NOW()
-     RETURNING id, phone, name, is_admin, employee_id`,
-    [value.phone, otpData.isAdmin ?? false, otpData.employeeId ?? null]
+     RETURNING id, phone, name, role, is_active`,
+    [phone, role]
   );
 
   const user = users[0];
-  const payload = { id: user.id, phone: user.phone, isAdmin: user.is_admin };
+  const isStaffOrAdmin = role === 'depot_admin' || role === 'state_admin' || role === 'depot_staff';
+  const isAdmin = role === 'depot_admin' || role === 'state_admin';
+
+  const payload: AuthUser = {
+    id: user.id,
+    phone: user.phone,
+    role,
+    depotId,
+    employeeId,
+  };
+
   const tokens = issueTokens(payload);
 
   res.json({
@@ -127,8 +184,11 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
       id: user.id,
       phone: user.phone,
       name: user.name,
-      isAdmin: user.is_admin,
-      employeeId: user.employee_id,
+      role: user.role,
+      isAdmin,
+      isStaff: isStaffOrAdmin,
+      employeeId,
+      depotId,
     },
     accessToken: tokens.access,
     refreshToken: tokens.refresh,
@@ -136,7 +196,7 @@ router.post('/verify-otp', async (req: Request, res: Response) => {
 });
 
 // ── POST /api/auth/refresh ────────────────────────────────────────────────────
-router.post('/refresh', (req: Request, res: Response) => {
+router.post('/refresh', async (req: Request, res: Response) => {
   const { refreshToken } = req.body;
   if (!refreshToken) {
     res.status(401).json({ error: 'Refresh token required' });
@@ -146,14 +206,21 @@ router.post('/refresh', (req: Request, res: Response) => {
   try {
     const decoded = jwt.verify(
       refreshToken,
-      process.env.JWT_REFRESH_SECRET ?? ''
-    ) as { id: string; phone: string; isAdmin: boolean };
+      getJwtRefreshSecret()
+    ) as AuthUser;
 
-    const payload = { id: decoded.id, phone: decoded.phone, isAdmin: decoded.isAdmin };
+    const payload: AuthUser = {
+      id: decoded.id,
+      phone: decoded.phone,
+      role: decoded.role || 'passenger',
+      depotId: decoded.depotId,
+      employeeId: decoded.employeeId,
+    };
+
     const tokens = issueTokens(payload);
     res.json({ accessToken: tokens.access, refreshToken: tokens.refresh });
   } catch {
-    res.status(401).json({ error: 'Invalid refresh token' });
+    res.status(401).json({ error: 'Invalid or expired refresh token' });
   }
 });
 

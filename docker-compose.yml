@@ -1,8 +1,8 @@
 version: '3.8'
 
 services:
-  # 1. Database (Postgres + TimescaleDB)
-  # Stores metadata (bus info, routes) and historical GPS data
+  # 1. Database (PostgreSQL + TimescaleDB)
+  # Stores master timetables, complaints, staff roles, and historical GPS hypertable
   timescaledb:
     image: timescale/timescaledb-ha:pg14-latest
     container_name: hr_timescaledb
@@ -17,9 +17,13 @@ services:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hr_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # 2. Caching & Streaming Layer (Redis)
-  # Used for real-time pub/sub of bus updates and caching
+  # 2. In-Memory Cache & WebSocket Adapter (Redis)
   redis:
     image: redis:alpine
     container_name: hr_redis
@@ -28,46 +32,29 @@ services:
       - "6379:6379"
     networks:
       - app_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
-  # 3. GPS Ingestion Layer (EMQ X Cluster)
-  # High-scale MQTT broker for 10K+ bus/user connections
+  # 3. High-Throughput MQTT Broker for AIS-140 Vehicle Trackers (EMQ X)
   emqx1:
     image: emqx/emqx:latest
     container_name: hr_mqtt_1
     restart: always
     ports:
-      - "1883:1883" # MQTT
-      - "8083:8083" # Websocket
-      - "18083:18083" # Dashboard (admin/public)
+      - "1883:1883"   # MQTT
+      - "8083:8083"   # WebSocket
+      - "18083:18083" # Dashboard
     environment:
       - EMQX_NODE__NAME=emqx@emqx1
-      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1,emqx@emqx2
+      - EMQX_CLUSTER__DISCOVERY_STRATEGY=manual
       - EMQX_DASHBOARD__ADMIN_PASSWORD=public
     networks:
       - app_network
-    healthcheck:
-      test: ["CMD", "emqx_ctl", "status"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
-  emqx2:
-    image: emqx/emqx:latest
-    container_name: hr_mqtt_2
-    restart: always
-    environment:
-      - EMQX_NODE__NAME=emqx@emqx2
-      - EMQX_CLUSTER__DISCOVERY_STRATEGY=static
-      - EMQX_CLUSTER__STATIC__SEEDS=emqx@emqx1,emqx@emqx2
-      - EMQX_DASHBOARD__ADMIN_PASSWORD=public
-    networks:
-      - app_network
-    depends_on:
-      - emqx1
-
-  # 4. Backend Service
-  # 4. Message Bus (Kafka)
+  # 4. Event Streaming Broker (Kafka)
   kafka:
     image: bitnami/kafka:latest
     container_name: hr_kafka
@@ -84,22 +71,28 @@ services:
     networks:
       - app_network
 
-  # 5. Ingestion Worker
+  # 5. AIS-140 Stream Ingestion Worker
   ingestion_worker:
     build:
       context: ./server
     container_name: hr_worker
     command: npm run worker
+    restart: on-failure
     environment:
       - KAFKA_BROKERS=kafka:9092
       - DATABASE_URL=postgres://postgres:password@timescaledb:5432/hr_db
+      - REDIS_URL=redis://redis:6379
     depends_on:
-      - kafka
-      - timescaledb
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     networks:
       - app_network
 
-  # 6. Backend Service
+  # 6. Core REST & WebSocket API Gateway
   backend:
     build:
       context: ./server
@@ -108,40 +101,44 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - REDIS_URL=redis://redis:6379
+      - PORT=3000
+      - NODE_ENV=production
+      - CORS_ORIGIN=http://localhost:5173,http://localhost:3000,http://localhost:80,http://127.0.0.1:5173
       - DATABASE_URL=postgres://postgres:password@timescaledb:5432/hr_db
+      - REDIS_URL=redis://redis:6379
       - MQTT_URL=mqtt://emqx1:1883
       - KAFKA_BROKERS=kafka:9092
+      - JWT_SECRET=${JWT_SECRET:-hr_tracker_production_scale_jwt_secret_32_chars_min!}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-hr_tracker_production_refresh_secret_32_chars_min!}
+      - JWT_EXPIRES_IN=15m
+      - JWT_REFRESH_EXPIRES_IN=30d
+      - ALLOW_DEV_OTP=${ALLOW_DEV_OTP:-false}
+      - SMS_PROVIDER=${SMS_PROVIDER:-mock}
     depends_on:
-      - timescaledb
-      - redis
-      - emqx1
-      - kafka
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     networks:
       - app_network
 
-  # 7. Flutter App
-  flutter_app:
+  # 7. React + TypeScript Web App & PWA
+  frontend:
     build:
-      context: ./hr_bus_tracker_flutter
-      dockerfile: ../docker/Dockerfile.flutter
-    container_name: hr_flutter_app
-    volumes:
-      - ./hr_bus_tracker_flutter:/app
-      - /app/build
-    environment:
-      - API_BASE_URL=http://backend:3000/api
-      - SOCKET_URL=http://backend:3000
-      - MQTT_BROKER_URL=emqx1
+      context: ./client
+    container_name: hr_frontend
+    restart: always
+    ports:
+      - "80:80"
     depends_on:
       - backend
-      - emqx1
     networks:
       - app_network
 
 volumes:
   postgres_data:
-
 
 networks:
   app_network:

@@ -1,4 +1,8 @@
-# Backend API - 5 replicas (Auto-scales up to 20)
+# ==============================================================================
+# HARYANA ROADWAYS - APPLICATION WORKLOADS & AUTOSCALING (1M DAU TARGET)
+# ==============================================================================
+
+# Backend API Gateway & Realtime Service (Auto-scales from 5 up to 40 replicas)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,11 +18,6 @@ spec:
       labels:
         app: backend
     spec:
-      containers:
-      - name: backend
-        image: ghcr.io/username/hr-tracker/backend:latest
-        ports:
-        - containerPort: 3000
       topologySpreadConstraints:
       - maxSkew: 1
         topologyKey: "topology.kubernetes.io/zone"
@@ -26,39 +25,46 @@ spec:
         labelSelector:
           matchLabels:
             app: backend
-      - maxSkew: 1
-        topologyKey: "kubernetes.io/hostname"
-        whenUnsatisfiable: ScheduleAnyway
-        labelSelector:
-          matchLabels:
-            app: backend
-        env:
-        - name: DATABASE_URL
-          value: "postgres://postgres:password@timescaledb:5432/hr_db"
-        - name: REDIS_URL
-          value: "redis://redis:6379"
-        - name: MQTT_URL
-          value: "mqtt://emqx:1883"
-        - name: KAFKA_BROKERS
-          value: "kafka:9092"
+      containers:
+      - name: backend
+        image: ghcr.io/username/hr-tracker/backend:latest
+        ports:
+        - containerPort: 3000
+        envFrom:
+        - secretRef:
+            name: hr-backend-secrets
+        - configMapRef:
+            name: hr-backend-config
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 3000
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 3000
+          initialDelaySeconds: 5
+          periodSeconds: 5
         resources:
           requests:
             cpu: "250m"
             memory: "512Mi"
           limits:
-            cpu: "1"
+            cpu: "1000m"
             memory: "1Gi"
 
 ---
 
-# Ingestion Worker - Separate scaling
+# AIS-140 Stream Ingestion Worker (Consumes Kafka gps.raw topic, batch flushes to TimescaleDB)
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: worker
   namespace: hr-tracker
 spec:
-  replicas: 3
+  replicas: 4
   selector:
     matchLabels:
       app: worker
@@ -71,15 +77,53 @@ spec:
       - name: worker
         image: ghcr.io/username/hr-tracker/backend:latest
         command: ["npm", "run", "worker"]
-        env:
-        - name: DATABASE_URL
-          value: "postgres://postgres:password@timescaledb:5432/hr_db"
-        - name: KAFKA_BROKERS
-          value: "kafka:9092"
+        envFrom:
+        - secretRef:
+            name: hr-backend-secrets
+        - configMapRef:
+            name: hr-backend-config
+        resources:
+          requests:
+            cpu: "300m"
+            memory: "512Mi"
+          limits:
+            cpu: "1200m"
+            memory: "1.5Gi"
 
 ---
 
-# Service & Autoscaling
+# React PWA Frontend Workload (Stateless Nginx Web App)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: hr-tracker
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: ghcr.io/username/hr-tracker/frontend:latest
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+---
+
+# Backend Cluster Service
 apiVersion: v1
 kind: Service
 metadata:
@@ -88,11 +132,28 @@ metadata:
 spec:
   ports:
   - port: 3000
+    targetPort: 3000
   selector:
     app: backend
 
 ---
 
+# Frontend Cluster Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: hr-tracker
+spec:
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    app: frontend
+
+---
+
+# Backend Horizontal Pod Autoscaler (HPA)
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -104,7 +165,7 @@ spec:
     kind: Deployment
     name: backend
   minReplicas: 5
-  maxReplicas: 50
+  maxReplicas: 40
   metrics:
   - type: Resource
     resource:

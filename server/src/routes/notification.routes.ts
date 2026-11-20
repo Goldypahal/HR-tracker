@@ -1,22 +1,40 @@
 // src/routes/notification.routes.ts
 import { Router, Request, Response } from 'express';
-import { authMiddleware, adminMiddleware, AuthRequest } from '../middleware/auth.middleware';
+import { authMiddleware, staffMiddleware, AuthRequest, logAdminAction } from '../middleware/auth.middleware';
 import { query } from '../services/db.service';
 
 const router = Router();
+
+// GET Public/Targeted Notifications
 router.get('/', async (_req: Request, res: Response) => {
-  const rows = await query('SELECT * FROM notifications ORDER BY created_at DESC LIMIT 20');
-  res.json(rows);
+  try {
+    const rows = await query('SELECT * FROM notifications ORDER BY created_at DESC LIMIT 50');
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
 });
-router.post('/', authMiddleware, adminMiddleware, async (req: AuthRequest, res: Response) => {
-  const { title, body, type } = req.body;
-  const result = await query(
-    'INSERT INTO notifications (title, body, type, created_by) VALUES ($1,$2,$3,$4) RETURNING *',
-    [title, body, type ?? 'info', req.user?.id]
-  );
-  res.status(201).json(result[0]);
+
+// POST Notifications (Staff / Admin only)
+router.post('/', authMiddleware, staffMiddleware, async (req: AuthRequest, res: Response) => {
+  const { title, body, type, routeId, targetRole } = req.body;
+  if (!title || !body) {
+    res.status(400).json({ error: 'Title and body are required' });
+    return;
+  }
+
+  try {
+    const result = await query(
+      `INSERT INTO notifications (title, body, type, route_id, target_role, created_by) 
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [title, body, type ?? 'info', routeId || null, targetRole || 'all', req.user?.id]
+    );
+
+    await logAdminAction(req, 'DISPATCH_NOTIFICATION', 'notifications', { title, type, routeId });
+    res.status(201).json(result[0]);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to send notification' });
+  }
 });
+
 export default router;
-
-
-// src/routes/faq.routes.ts is below — create as separate file
