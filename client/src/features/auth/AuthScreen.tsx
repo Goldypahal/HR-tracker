@@ -39,9 +39,7 @@ export function AuthScreen() {
             }
             setIsOtpSent(true);
         } catch (err: any) {
-            // In dev mode without server, fallback
-            console.warn('[Auth] Server send-otp notice:', err.message);
-            setIsOtpSent(true);
+            setError(err.message || 'Failed to send OTP. Please check your network and try again.');
         } finally {
             setIsLoading(false);
         }
@@ -53,13 +51,19 @@ export function AuthScreen() {
             e.stopPropagation();
         }
         setError('');
+
+        if (!otp || otp.trim().length !== 6) {
+            setError('Please enter the 6-digit verification code.');
+            return;
+        }
+
         setIsLoading(true);
 
         try {
             const res = await fetch(`${API_BASE_URL}/api/auth/verify-otp`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ phone: identifier, otp: otp || '123456' }),
+                body: JSON.stringify({ phone: identifier, otp: otp.trim() }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Verification failed');
@@ -71,23 +75,7 @@ export function AuthScreen() {
             }));
             navigate('/');
         } catch (err: any) {
-            console.warn('[Auth] Fallback login engaged:', err.message);
-            // Fallback for demo or offline mode
-            const mockUser = {
-                id: 'passenger-local',
-                name: 'HR Commuter',
-                email: `${identifier}@passenger.hr.gov.in`,
-                role: 'passenger',
-                phone: identifier || '0000000000',
-                isAdmin: false,
-            };
-
-            dispatch(setCredentials({
-                user: mockUser as any,
-                accessToken: 'local_offline_access_token',
-                refreshToken: 'local_offline_refresh_token',
-            }));
-            navigate('/');
+            setError(err.message || 'Invalid verification code. Please try again.');
         } finally {
             setIsLoading(false);
         }
@@ -189,21 +177,6 @@ export function AuthScreen() {
                             </button>
                         </form>
                     )}
-
-                    <div className="mt-8">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setIdentifier('9812000001');
-                                setOtp('123456');
-                                handleLogin();
-                            }}
-                            className="w-full bg-white dark:bg-slate-800 border border-slate-100 dark:border-white/5 hover:border-primary/20 dark:hover:border-primary/30 text-slate-700 dark:text-slate-300 py-5 rounded-2xl flex items-center justify-center gap-4 font-bold transition-all text-xs"
-                        >
-                            <Chrome size={18} className="text-primary" />
-                            Quick Demo Login
-                        </button>
-                    </div>
 
                     <div className="mt-6 text-center">
                         <Link

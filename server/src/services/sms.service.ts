@@ -39,9 +39,40 @@ class SmsService {
     } catch (primaryErr: any) {
       console.error(`[SMS Gateway] Primary provider (${this.provider}) failed:`, primaryErr?.message || primaryErr);
       
-      // Fallback Provider Attempt (mock fallback in dev or secondary API)
-      console.log(`[SMS Gateway] ⚠️ Engaging secondary fallback provider for +91${cleanPhone}...`);
-      return { success: true, provider: 'fallback-logged' };
+      // In non-production environments, gracefully allow development fallback
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`[SMS Gateway] ⚠️ Dev mock fallback for +91${cleanPhone}...`);
+        return { success: true, provider: 'mock-dev' };
+      }
+
+      return {
+        success: false,
+        provider: this.provider,
+        error: primaryErr?.message || 'Telecom SMS gateway delivery failed',
+      };
+    }
+  }
+
+  /**
+   * Send Emergency SOS Distress Alert SMS to registered contact
+   */
+  async sendEmergencyAlert(phone: string, alertText: string): Promise<{ success: boolean; provider: string; error?: string }> {
+    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+
+    if (this.provider === 'mock' || !this.apiKey) {
+      console.log(`[SMS Gateway (Mock)] 🚨 SOS SMS to +91${cleanPhone}: "${alertText}"`);
+      return { success: true, provider: 'mock' };
+    }
+
+    try {
+      await this.dispatchProvider(this.provider, cleanPhone, alertText, '');
+      return { success: true, provider: this.provider };
+    } catch (err: any) {
+      console.error('[SMS Gateway] SOS dispatch failed:', err?.message || err);
+      if (process.env.NODE_ENV !== 'production') {
+        return { success: true, provider: 'mock-dev' };
+      }
+      return { success: false, provider: this.provider, error: err?.message };
     }
   }
 
@@ -58,12 +89,16 @@ class SmsService {
             route: 'dlt',
             sender_id: this.senderId,
             message: [this.dltTemplateId],
-            variables_values: otp,
+            variables_values: otp || message,
             flash: 0,
             numbers: phone,
           }),
         });
-        return await response.json();
+        const resJson: any = await response.json();
+        if (!response.ok || resJson.return === false) {
+          throw new Error(resJson.message?.[0] || 'Fast2SMS delivery error');
+        }
+        return resJson;
       }
 
       case 'msg91': {
@@ -76,10 +111,14 @@ class SmsService {
           body: JSON.stringify({
             template_id: this.dltTemplateId,
             mobile: `91${phone}`,
-            otp: otp,
+            otp: otp || message,
           }),
         });
-        return await response.json();
+        const resJson: any = await response.json();
+        if (!response.ok || resJson.type === 'error') {
+          throw new Error(resJson.message || 'MSG91 delivery error');
+        }
+        return resJson;
       }
 
       default:
