@@ -25,6 +25,8 @@ import notificationRoutes from './routes/notification.routes';
 import { setupSocketHandlers } from './services/socket.service';
 import { errorHandler } from './middleware/error.middleware';
 import { startLocalSimulation } from './services/local-sim.service';
+import { createAdapter } from '@socket.io/redis-adapter';
+import { createClient } from 'redis';
 
 const app = express();
 const httpServer = createServer(app);
@@ -159,10 +161,27 @@ const start = async () => {
     await connectRedis();
     console.log('[Redis] Ready');
 
+    // Attach Redis Adapter for multi-pod Kubernetes autoscaling
+    if (process.env.REDIS_URL) {
+      try {
+        const pubClient = createClient({ url: process.env.REDIS_URL });
+        const subClient = pubClient.duplicate();
+        await Promise.all([pubClient.connect(), subClient.connect()]);
+        io.adapter(createAdapter(pubClient, subClient));
+        console.log('[Socket.IO] Redis adapter connected for multi-pod autoscaling');
+      } catch (err: any) {
+        console.warn('[Socket.IO] Running in single-node mode:', err.message);
+      }
+    }
+
     httpServer.listen(PORT, '0.0.0.0', () => {
       console.log(`[Server] Running on http://0.0.0.0:${PORT}`);
-      // Start local simulation with io instance
-      startLocalSimulation(io);
+      // Gated simulation: set ENABLE_SIMULATOR=false to rely strictly on AIS-140 live feed
+      if (process.env.ENABLE_SIMULATOR !== 'false') {
+        startLocalSimulation(io);
+      } else {
+        console.log('[Server] Local simulation disabled: live AIS-140 feed active.');
+      }
     });
   } catch (err) {
     console.error('[Server] Failed to start:', err);

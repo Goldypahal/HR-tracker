@@ -48,6 +48,22 @@ router.get('/sim-health', async (_req: Request, res: Response) => {
   }
 });
 
+// POST /api/buses/ingest/ais140 (Direct AIS-140 Telemetry Ingestion Endpoint for State GPS Feed)
+router.post('/ingest/ais140', async (req: Request, res: Response) => {
+  try {
+    const rawData = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    const { processRawGpsMessage } = await import('../workers/ingestion.worker');
+    const success = await processRawGpsMessage(rawData);
+    if (!success) {
+      res.status(400).json({ status: 'DROPPED', reason: 'Invalid, stale, or out-of-bounds AIS-140 packet' });
+      return;
+    }
+    res.status(200).json({ status: 'INGESTED' });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Ingestion pipeline error' });
+  }
+});
+
 // GET Live Bus Locations (With Route & Stop Filter for 2G/3G HTTP polling fallback)
 router.get('/live', async (req: Request, res: Response) => {
   try {

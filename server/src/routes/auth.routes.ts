@@ -72,7 +72,11 @@ router.post('/send-otp', async (req: Request, res: Response) => {
   await set(key, JSON.stringify({ otp, phone }), 300);
 
   // Send via DLT-compliant SMS gateway
-  await smsService.sendOtp(phone, otp);
+  const smsResult = await smsService.sendOtp(phone, otp);
+  if (!smsResult.success) {
+    res.status(502).json({ error: smsResult.error || 'Failed to dispatch verification SMS. Please try again.' });
+    return;
+  }
 
   console.log(`[Auth] OTP dispatched for +91${phone} (key: ${key}): ${isDevOtpAllowed() ? otp : '******'}`);
   res.json({
